@@ -213,7 +213,7 @@
    "Dose": "Same dose",
    "Requested by": "Third party"
   },
-  "why": "requested by a third party (hole: not in the lesson)",
+  "why": "requested by a third party",
   "expected": {
    "action": "rejected"
   }

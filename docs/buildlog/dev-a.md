@@ -90,3 +90,15 @@
   - erp (урок 5.4 з браузера): fast 5.0 с; main 33.9 с; main 20.6 с; самоперевірка 3/3 ок.
 - Висновок: приблизно в половині випадків навчання ~5 с, інакше як раніше (+~5 с на спробу швидкої моделі). Найгірше — розкид основної моделі (до ~70 с).
 - Коміт: «M4: learn on the fast model first, main model as fallback»
+
+## 14:20 — med повністю в браузері (урок → іспит → C9 → правило судді → живі запити)
+- Перевірка (сервер main з PR #6–#8, DOMAIN=med, справжній Grok, справжні кліки):
+  - урок 5M.3 на /praxisdesk у вбудованому браузері (5001 Approve, 5002 Book appointment, 5003 Check interactions → Approve, фрази-чипи) → trace 10 подій, `lesson_tickets` правильні, статус «Interactions checked: none critical» у знімку;
+  - stop_and_learn 39 с (швидка модель не пройшла перевірки → grok-4.5): `Days since last visit > 180` → Book appointment, `Other medications > 0` → Check interactions, Approve; default Approve; питання про рівно 180;
+  - answer 2 с; run_ticket 7004 як Lehrling → відмова;
+  - іспит у вікні агента (Playwright) 15 с → **11/12, провал C9**, interactions_checked збігається з кліками (C5–C8, C6, C10);
+  - teach C9 2 с → R3 `Requested by == third party` → Reject; recheck 1 live + 11 → **12/12 → Geselle**;
+  - add_rule «Patients over 75 always go to the doctor» 3 с → J1 `Age > 75` → Send to doctor, стоїть після R3 (Reject), змінює тільки C12, живий 7003; confirm → overrides `{C12: to_doctor}` → recheck 12/12;
+  - живі: 7001 → «I've never seen Medication class 'Opioid painkiller' before…»; 7002 → Reject за R3; 7003 → Send to doctor за J1; 7004 → Approve (approve → рядок у журналі); teach 7001 «Controlled substances always go to the doctor» → R4 → Send to doctor.
+- Виправлено: фраза пояснення за замовчуванням («nothing special applies, so …» замість «no rule decided»), з `why` C9 прибрано «(hole: not in the lesson)» — його агент казав уголос.
+- Коміт: «M8: med end-to-end in the browser; spoken wording»

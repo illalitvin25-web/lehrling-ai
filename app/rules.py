@@ -349,7 +349,7 @@ def decide(skill: dict, snapshot: dict, domain: dict, mode: str = "sandbox", qui
             elif a not in intermediate:
                 intermediate.append(a)
         if terminal_rule == "default":
-            explanation.append(f"default: no rule decided, so {terminal}")
+            explanation.append(f"default: nothing special applies, so {terminal}")
 
     outcome = terminal_buttons.get(terminal) if terminal else None
     uncertain, reason = False, None
