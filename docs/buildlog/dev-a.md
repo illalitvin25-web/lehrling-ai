@@ -156,3 +156,10 @@ Reset demo → /coach (вбудований браузер, 1024 px) + окно 
 ## 15:00 — злиття PR команди
 - Злито: FE `cursor/coach-exam-teach-8a94` (разом з `coach-answer`): поле відповіді на «Lehrling asks» і поле пояснення під провалом іспиту; Dev B `cursor/med-e2e-percept-d4be`: голосова сесія чекає `session.updated`. Емітів відмови / «Should I go ahead?» від Dev B ще нема.
 - Перевірка в коучі: питання про 180 → «Your answer» + Enter → «Got it. My rules already work that way.», режим idle; Start exam → 11/12 (14.7 с) → поле «Why is C9 Reject, not Approve refill?» одразу під провалом → Teach → 12/12 (5.0 с).
+
+## 15:10 — голос
+- Перевірка `/ws/voice` (Grok Voice) без мікрофона: фраза озвучена через `/api/voice/tts` → `afconvert` у PCM16 24 кГц → `start`, `ptt_down`, `audio`, `ptt_up` як у voice.js.
+  - «What did you learn?» → за 0.8 с виклик `get_state`, через 1.8 с голосова відповідь (~12 с аудіо). Зміст слабкий: get_state у режимі idle віддає лише «I'm ready. What should we do?» → агент сказав «I haven't started a lesson yet… my current skill has 4 rules».
+  - режим deciding (run_ticket 7004) → «Approve.» → `decide` за 2.4 с → «Done — the action has been approved.», рядок 7004 approved у журналі, режим idle.
+  - `tail_logs.py --component voice --level WARN`: порожньо.
+- Запасний голос `/api/voice/fallback` (текст від Web Speech): «approve» → decide, «undo that» → undo_last ✓; «What did you learn?», «start the exam», «run request 7003» → «I didn't catch that» (у voice_intents нема цих шаблонів). Сам Web Speech у браузері автоматизацією не перевірити.
