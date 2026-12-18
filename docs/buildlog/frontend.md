@@ -24,3 +24,12 @@
 - Проблемы и решения: `POST /api/apps/praxisdesk/log` попадал в журнал отдельной строкой — журнал показывает только approved, appointment, to_doctor, rejected. Undo на сервере ищет `invoice_no`/`order_no`, для `request_no` текст события может быть без номера; сам откат по id работает.
 - Ключевые запросы: приоритет Dev A — PraxisDesk до 14:30.
 
+## 13:58 — Коуч, каркас
+- Сделано: `/coach` — шапка со слоганом, роль из `/api/state`, L1/L2/L3, сегменты, лимит, точки `/api/health`, меню Reset demo / Reset cache / Logs. Голос: Start voice, Hold to talk, hold SPACE, статус, последние реплики, метка fallback. Шаги 1–3, плитки экзамена, лента урока, Agent · live по SSE. Кнопки зовут `POST /api/tools/<name>`. Logs по клавише L.
+- Проверка: живой сервер, роль Practice Assistant, уровень L1, 12 плиток, 6 точек health. Логи открылись, ERROR красным. 720 и 1440 без горизонтального скролла.
+- Скриншоты: `/opt/cursor/artifacts/coach_720.png`, `/opt/cursor/artifacts/coach_1440.png`, `/opt/cursor/artifacts/coach_720_logs.png`
+- Коммит: fe78745 (ветка fe/coach)
+- Проблемы и решения: на 720 панель Agent · live закрывала плитки и Logs — на узком экране лента свёрнута, при открытых Logs панель прячется. Красные точки health здесь из‑за пустого XAI_API_KEY на этой машине.
+- Ключевые запросы: приоритет Dev A — коуч до 15:15.
+
+
