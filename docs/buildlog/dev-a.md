@@ -200,3 +200,15 @@ Reset demo → /coach (вбудований браузер, 1024 px) + окно 
 
 ## 15:27 — STAGE: 2-хв версія на повному уроці
 - Рішення команди: 2 хв = повний урок 5001–5003 (кеш теплий), без замка 7004 і без правила судді; іспит 11/12 → 12/12, Geselle. Короткий урок 5001+5002 прибрано зі шпаргалки (давав 6/12 → 9/12).
+
+## 15:37 — PR #19 Dev B (f38d2dc): перевірка, мерж лишаємо
+- `git pull` → f38d2dc; `pip install -r requirements.txt` (пакет `mcp` імпортується); сервер перезапущено.
+- `reset_check.py` 11/11 (59 мс); `e2e.py` **13/13** за 53 с. Learn у e2e 5.1 с замість 0.0: кеш на трейсі e2e не спрацював (PR ключ кешу не чіпає). Сценічний урок 5001–5003 із /praxisdesk після Reset — **0.02 с з кешу**, тож на сцену не впливає.
+- Голос (`/ws/voice`, фрази через TTS → PCM):
+  - «What did you learn?» → `get_state` → «I'm at level Lehrling. I know 3 rules: …» → голосом перелік правил ✅ (раніше «I'm ready»).
+  - «Start the exam.» → `start_exam` 0.7 с, далі голосом хід іспиту → 11/12 ✅.
+  - «Run request 7004.» як Lehrling → «I haven't passed the exam yet» — у стрічці коуча ✅.
+  - після пояснення C9 (12/12, Geselle): «Run request 7004.» → у стрічці коуча «I will Approve refill, because default: nothing special applies, so Approve refill. Should I go ahead?» ✅; «Yes.» → `decide` → «Done: Approve refill.», голосом «Done — the refill for request 7004 has been approved.», 7004 approved у журналі ✅.
+- Запасний голос: «What did you learn?» → get_state з підсумком, «run request 7003» → run_ticket, «start the exam» → start_exam ✅.
+- Дрібне (Dev B): «Done: Approve refill.» лише голосом — у стрічці коуча після Yes видно «Approve refill» і сирий «approved»; фраза «because default: nothing special applies, so Approve refill» задовга для голосу.
+- Відкат f38d2dc не потрібен.
