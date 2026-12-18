@@ -176,3 +176,13 @@ Reset demo → /coach (вбудований браузер, 1024 px) + окно 
 
 ## 15:21 — main 5bd8228 (6 PR фронтенду), перевірка
 - `git pull` → 5bd8228, сервер перезапущено. `scripts/reset_check.py`: 11/11, 57 мс. `scripts/e2e.py` на теплому кеші: 13/13 за 37 с. Після мержу FE нічого не зламалося, виправлень не треба.
+
+## 15:23 — сцена в коучі очима (Playwright-скриншоти)
+- `scripts/stage_screens.py`: Reset demo (через «Menu ⋯») → Start lesson → урок 5001–5003 у /praxisdesk чипами-фразами → Stop & Learn → відповідь → 7004 (замок) → іспит → пояснення → правило судді → Accept → 7003 → Approve. Скриншоти в `docs/screens/`, хронологія в `docs/screens/notes.txt`. Весь прохід 40 с на теплому кеші.
+- Працює: «Thinking with Grok…» видно (03; на теплому кеші відповідь 4 мс, тож для знімка скрипт притримав відповідь на 2 с); питання про 180 днів і поле відповіді (04); «Otherwise: Approve refill» (04); замок «Locked: Lehrling has not passed the exam.» на 7004 (05); живі 7001–7004 з API з іменами й ліками (05); 11/12, таблиця полів C9, «I did: Approve refill / Master expected: Reject», поле пояснення під провалом (06); 12/12 «1 run live, 11 re-checked», «Clearance granted: Geselle» (07); картка правила «C12 Approve refill → Send to doctor», «Live: 7003 → Send to doctor» (08); 7003 «I will: Send to doctor · because Patients over 75 always go to the doctor» (09).
+- Проблеми (для FE, не блокують):
+  1. У кроці 2 під кожним правилом сирий DSL (`num("Days since last visit") > 180`) і слово «voice» — судді це не читатимуть; DSL дрібніше/сховати, «voice» → «from your words».
+  2. Картка правила не показує сам текст правила й питання «Should I adopt it?» — лише зміни.
+  3. Reset demo схований у «Menu ⋯» — на сцені це зайвий клік; можна лишити, але знати.
+  4. Після Teach сторінка не прокручується до рахунку 12/12 і рівня — бачимо тільки стрічку праворуч (07).
+  5. У стрічці агента досі сирі коди («rejected», «to_doctor») — це Dev B (executor).

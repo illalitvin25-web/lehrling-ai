@@ -1,0 +1,17 @@
+   1.8s  screen 01_reset.png
+   7.6s  screen 02_praxisdesk_lesson.png
+   8.3s  thinking visible: True
+   8.4s  screen 03_thinking.png
+   9.7s  question: Is the threshold for booking an appointment exactly more than 180 days (i.e. does 180 or 181 trigger it)?
+   9.8s  screen 04_rules_and_question.png
+   9.9s  live tickets: 7001 · Walter Schmid · Tramadol 50 mg | 7002 · Gertrude Hofer · Amlodipine 10 mg | 7003 · Hermann Koch · Atorvastatin 20 mg | 7004 · Monika Graf · Simvastatin 20 mg
+  11.2s  screen 05_live_locked.png
+  27.0s  exam: 11/12
+  27.1s  screen 06_exam_11_of_12.png
+  30.9s  exam: 12/12 · 1 run live, 11 re-checked
+  30.9s  screen 07_exam_12_geselle.png
+  31.0s  proposal: Your rule changes | C12 Approve refill → Send to doctor | Live: 7003 → Send to doctor | Accept Reject
+  31.1s  screen 08_judge_rule_card.png
+  37.9s  decision: I will: Send to doctor · because Patients over 75 always go to the doctor
+  38.0s  screen 09_7003_send_to_doctor.png
+  40.1s  screen 10_after_7003.png
