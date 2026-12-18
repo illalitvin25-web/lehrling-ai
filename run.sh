@@ -21,6 +21,6 @@ else
   echo "Stage voice: Grok. Mazed needs MAZED_API_KEY and LIVEKIT_URL / LIVEKIT_API_KEY / LIVEKIT_API_SECRET in .env." >&2
 fi
 echo "Coach:      http://localhost:8000/coach"
-echo "FinanzDesk: http://localhost:8000/finanzdesk"
+echo "PraxisDesk: http://localhost:8000/praxisdesk"
 echo "Health:     http://localhost:8000/api/health"
 exec uvicorn app.main:app --host 127.0.0.1 --port "${PORT:-8000}"
