@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
-"""Full Lehrling scenario. Prints pass/fail and seconds per step. Exit 1 on any failure.
+"""Full Lehrling scenario for the active domain. Prints pass/fail and seconds per step.
 
-This does not invent Grok replies. If the server or a Dev A module is missing,
-the step is failed and the reason is printed.
+Ticket numbers and spoken phrases come from the domain's golden live and phrase
+files (med_live.json / med_phrases.json, or the erp pair). Exit 1 on any failure.
 """
 
 from __future__ import annotations
 
+import json
 import os
+import re
 import sys
 import time
 from pathlib import Path
@@ -20,25 +22,146 @@ load_dotenv(ROOT / ".env")
 BASE = os.getenv("APP_BASE", "http://127.0.0.1:8000").rstrip("/")
 sys.path.insert(0, str(ROOT))
 
-LESSON = [
-    ("1001", "Office supplies", "Account on file", ["Book"], "A known supplier and a normal amount — I just book it."),
-    ("1002", "IT", "Account on file", ["Send to approval"], "Anything above five thousand euros goes to approval, no matter who sent it."),
-    (
-        "1003",
-        "Consulting",
-        "Account on file",
-        ["Check UID", "Book"],
-        "A new supplier — I always check the UID first, then I book it.",
-    ),
-]
-ANSWER = "Only strictly more than five thousand goes to approval. Exactly five thousand I book."
-TEACH_C9 = "We never pay to a new bank account taken from an invoice. That's classic invoice fraud — I reject it."
-RULE = "Consulting invoices above 2000 euros always go to approval"
-TEACH_TRAVEL = "Travel invoices always go to approval."
+# Human-typed fields and buttons, in the same order as golden/*_phrases.json "lesson".
+# The ticket number and the sentence the master says are read from that file.
+LESSON_ACTIONS = {
+    "med": [
+        {"inputs": {"Dose": "Same dose", "Requested by": "Patient"}, "buttons": ["Approve refill"]},
+        {"inputs": {"Dose": "Same dose", "Requested by": "Patient"}, "buttons": ["Book appointment"]},
+        {
+            "inputs": {"Dose": "Same dose", "Requested by": "Patient"},
+            "buttons": ["Check interactions", "Approve refill"],
+        },
+    ],
+    "erp": [
+        {"inputs": {"Category": "Office supplies", "Pay to": "Account on file"}, "buttons": ["Book"]},
+        {"inputs": {"Category": "IT", "Pay to": "Account on file"}, "buttons": ["Send to approval"]},
+        {"inputs": {"Category": "Consulting", "Pay to": "Account on file"}, "buttons": ["Check UID", "Book"]},
+    ],
+}
+
+# These two sentences are the demo script. They are not stored in the golden phrase files.
+SCENARIO_TEXT = {
+    "med": {
+        "rule": "Patients over 75 always go to the doctor",
+        "unknown_teach": "Controlled substances always go to the doctor.",
+        "unknown_action": "to_doctor",
+    },
+    "erp": {
+        "rule": "Consulting invoices above 2000 euros always go to approval",
+        "unknown_teach": "Travel invoices always go to approval.",
+        "unknown_action": "pending_approval",
+    },
+}
 
 
 class StepError(Exception):
     pass
+
+
+def _read_json(path: Path):
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def _lesson_number(item: dict) -> str:
+    for key in ("request_no", "invoice_no", "order_no", "ticket", "no"):
+        value = item.get(key)
+        if value is not None and str(value).strip():
+            return str(value).strip()
+    raise StepError(f"lesson phrase has no ticket number: {item}")
+
+
+def _action_before_after(show: str, outcomes: set[str]) -> str:
+    match = re.search(r"([A-Za-z0-9_]+)\s+after\b", show or "")
+    if match and match.group(1) in outcomes:
+        return match.group(1)
+    raise StepError(f"cannot read the post-rule action from {show!r}")
+
+
+def _classify_live(items: list, outcomes: set[str]) -> dict:
+    roles: dict[str, dict] = {}
+    for item in items:
+        if not isinstance(item, dict):
+            continue
+        show = str(item.get("show") or "")
+        lowered = show.lower()
+        if "judge" in lowered:
+            role = "judge"
+        elif "reject" in lowered:
+            role = "reject"
+        elif "don't know" in lowered or "do not know" in lowered or "never seen" in lowered:
+            role = "unknown"
+        elif "ordinary" in lowered or "geselle" in lowered:
+            role = "refusal"
+        else:
+            continue
+        roles[role] = item
+    missing = {"refusal", "judge", "reject", "unknown"} - set(roles)
+    if missing:
+        raise StepError(f"live file is missing roles: {sorted(missing)}")
+    roles["judge_action"] = _action_before_after(str(roles["judge"].get("show") or ""), outcomes)
+    if "rejected" not in outcomes:
+        raise StepError("domain has no rejected outcome")
+    return roles
+
+
+def load_scenario() -> dict:
+    name = os.getenv("DOMAIN", "erp").strip() or "erp"
+    domain_path = ROOT / "domains" / f"{name}.json"
+    if not domain_path.is_file():
+        raise StepError(f"missing {domain_path}")
+    domain = _read_json(domain_path)
+    phrases_path = ROOT / domain["phrases"]
+    live_path = ROOT / domain["live"]
+    phrases = _read_json(phrases_path)
+    live = _read_json(live_path)
+    lesson_phrases = phrases.get("lesson") or []
+    actions = LESSON_ACTIONS.get(name)
+    if not actions:
+        raise StepError(f"no lesson button script for domain {name}")
+    if len(actions) != len(lesson_phrases):
+        raise StepError(
+            f"{phrases_path.name} has {len(lesson_phrases)} lesson lines, the button script has {len(actions)}"
+        )
+    lesson = []
+    for phrase, action in zip(lesson_phrases, actions):
+        lesson.append(
+            {
+                "ticket": _lesson_number(phrase),
+                "text": str(phrase.get("text") or "").strip(),
+                "inputs": dict(action["inputs"]),
+                "buttons": list(action["buttons"]),
+            }
+        )
+    extra = SCENARIO_TEXT.get(name)
+    if not extra:
+        raise StepError(f"no judge-rule text for domain {name}")
+    outcomes = set((domain.get("terminal_buttons") or {}).values())
+    roles = _classify_live(live, outcomes)
+    hole = "C9"
+    exam_path = ROOT / domain["golden"]
+    if exam_path.is_file():
+        for case in _read_json(exam_path):
+            if isinstance(case, dict) and "hole" in str(case.get("why") or "").lower():
+                hole = str(case.get("id") or hole)
+                break
+    return {
+        "name": name,
+        "domain": domain,
+        "lesson": lesson,
+        "answer": str(phrases.get("answer") or "").strip(),
+        "explanation": str(phrases.get("explanation") or "").strip(),
+        "rule": extra["rule"],
+        "unknown_teach": extra["unknown_teach"],
+        "unknown_action": extra["unknown_action"],
+        "roles": roles,
+        "hole": hole,
+        "phrases_file": phrases_path.name,
+        "live_file": live_path.name,
+    }
+
+
+SCENARIO = load_scenario()
 
 
 def _client() -> httpx.Client:
@@ -81,30 +204,53 @@ def _poll(client: httpx.Client, predicate, timeout: float, label: str) -> dict:
     raise StepError(f"timed out waiting for {label}: {last}")
 
 
+def _set_control(tab, label: str, value: str) -> None:
+    loc = tab.get_by_label(label, exact=True)
+    tag = loc.evaluate("el => el.tagName.toLowerCase()")
+    if tag == "select":
+        loc.select_option(label=value)
+    else:
+        loc.fill(value)
+    loc.dispatch_event("change")
+    tab.wait_for_function("() => document.body.dataset.busy !== '1'", timeout=15000)
+
+
 def lesson(client: httpx.Client) -> str:
-    page = client.get("/finanzdesk", params={"actor": "human", "mode": "live"})
+    domain = SCENARIO["domain"]
+    page_path = domain["app_path"]
+    page = client.get(page_path, params={"actor": "human", "mode": "live"})
     if page.status_code >= 400:
-        raise StepError(f"/finanzdesk HTTP {page.status_code}")
+        raise StepError(f"{page_path} HTTP {page.status_code}")
     from playwright.sync_api import sync_playwright
 
+    ticket_field = domain["ticket_field"]
     with sync_playwright() as pw:
         browser = pw.chromium.launch(headless=True)
         tab = browser.new_page()
-        tab.goto(f"{BASE}/finanzdesk?actor=human&mode=live", wait_until="domcontentloaded")
+        tab.goto(f"{BASE}{page_path}?actor=human&mode=live", wait_until="domcontentloaded")
         _tool(client, "start_lesson")
-        for invoice, category, pay_to, buttons, phrase in LESSON:
-            invoice_box = tab.get_by_label("Invoice no", exact=True)
-            invoice_box.fill(invoice)
-            invoice_box.dispatch_event("change")
-            tab.wait_for_function("() => document.body.dataset.busy !== '1'", timeout=15000)
-            tab.get_by_label("Category", exact=True).select_option(label=category)
-            tab.get_by_label("Pay to", exact=True).select_option(label=pay_to)
-            for name in buttons:
+        deadline = time.monotonic() + 10
+        while time.monotonic() < deadline:
+            status = client.get("/api/lesson/status")
+            body = status.json() if status.status_code < 400 else {}
+            if isinstance(body, dict) and body.get("active"):
+                break
+            time.sleep(0.2)
+        else:
+            browser.close()
+            raise StepError("lesson did not become active")
+        tab.wait_for_timeout(1200)
+        for step in SCENARIO["lesson"]:
+            _set_control(tab, ticket_field, step["ticket"])
+            for label, value in step["inputs"].items():
+                _set_control(tab, label, value)
+            for name in step["buttons"]:
                 tab.get_by_role("button", name=name, exact=True).click()
                 tab.wait_for_function("() => document.body.dataset.busy !== '1'", timeout=15000)
-            _tool(client, "add_comment", {"text": phrase})
+            _tool(client, "add_comment", {"text": step["text"]})
         browser.close()
-    return "3 invoices and phrases"
+    numbers = ", ".join(step["ticket"] for step in SCENARIO["lesson"])
+    return f"{len(SCENARIO['lesson'])} from {SCENARIO['phrases_file']}: {numbers}"
 
 
 def stop_and_learn(client: httpx.Client) -> str:
@@ -116,23 +262,31 @@ def stop_and_learn(client: httpx.Client) -> str:
 
 
 def answer(client: httpx.Client) -> str:
-    data = _tool(client, "answer_question", {"text": ANSWER})
+    text = SCENARIO["answer"]
+    if not text:
+        raise StepError(f"{SCENARIO['phrases_file']} has no answer")
+    data = _tool(client, "answer_question", {"text": text})
     return str(data.get("say") or "")[:180]
 
 
 def ticket_refused(client: httpx.Client) -> str:
-    data = _tool(client, "run_ticket", {"ticket": "3004"})
+    ticket = str(SCENARIO["roles"]["refusal"]["ticket"])
+    data = _tool(client, "run_ticket", {"ticket": ticket})
     if not data.get("refused") and "exam" not in str(data.get("say") or "").lower():
         raise StepError(f"expected Lehrling refusal, got {data}")
     return str(data.get("say") or "")
 
 
 def exam(client: httpx.Client) -> str:
+    baseline = (_state(client).get("exam") or {}).copy()
     _tool(client, "start_exam")
+    hole = SCENARIO["hole"]
 
     def ready(state: dict) -> bool:
         exam_state = state.get("exam") or {}
         if exam_state.get("running"):
+            return False
+        if exam_state == baseline:
             return False
         return exam_state.get("passed") is not None
 
@@ -140,13 +294,16 @@ def exam(client: httpx.Client) -> str:
     exam_state = state["exam"]
     passed = exam_state.get("passed")
     failed = exam_state.get("failed") or []
-    if passed != 11 or "C9" not in [str(item) for item in failed]:
-        raise StepError(f"expected 11/12 failing C9, got {exam_state}")
+    if passed != 11 or hole not in [str(item) for item in failed]:
+        raise StepError(f"expected 11/12 failing {hole}, got {exam_state}")
     return f"{passed}/{exam_state.get('total')} failed {failed}"
 
 
 def teach_c9(client: httpx.Client) -> str:
-    data = _tool(client, "teach", {"text": TEACH_C9, "case": "C9"})
+    text = SCENARIO["explanation"]
+    if not text:
+        raise StepError(f"{SCENARIO['phrases_file']} has no explanation")
+    data = _tool(client, "teach", {"text": text, "case": SCENARIO["hole"]})
 
     def cleared(state: dict) -> bool:
         exam_state = state.get("exam") or {}
@@ -166,7 +323,7 @@ def teach_c9(client: httpx.Client) -> str:
 
 
 def add_rule(client: httpx.Client) -> str:
-    data = _tool(client, "add_rule", {"text": RULE})
+    data = _tool(client, "add_rule", {"text": SCENARIO["rule"]})
     changes = data.get("changes") or []
     cases = {str(change.get("case")) for change in changes if isinstance(change, dict)}
     if "C12" not in cases and "C12" not in str(data.get("say") or ""):
@@ -188,27 +345,33 @@ def _expect_action(client: httpx.Client, ticket: str, action: str) -> str:
     return f"{ticket} {got or action}"
 
 
-def ticket_3003(client: httpx.Client) -> str:
-    return _expect_action(client, "3003", "pending_approval")
+def ticket_judge(client: httpx.Client) -> str:
+    ticket = str(SCENARIO["roles"]["judge"]["ticket"])
+    return _expect_action(client, ticket, str(SCENARIO["roles"]["judge_action"]))
 
 
-def ticket_3002(client: httpx.Client) -> str:
-    return _expect_action(client, "3002", "rejected")
+def ticket_reject(client: httpx.Client) -> str:
+    ticket = str(SCENARIO["roles"]["reject"]["ticket"])
+    return _expect_action(client, ticket, "rejected")
 
 
-def ticket_3001(client: httpx.Client) -> str:
-    data = _tool(client, "run_ticket", {"ticket": "3001"})
+def ticket_unknown(client: httpx.Client) -> str:
+    ticket = str(SCENARIO["roles"]["unknown"]["ticket"])
+    data = _tool(client, "run_ticket", {"ticket": ticket})
     if not (data.get("uncertain") or data.get("status") == "uncertain"):
-        raise StepError(f"expected an unknown-category question, got {data}")
+        raise StepError(f"expected an unknown question, got {data}")
     return str(data.get("say") or "")[:180]
 
 
-def teach_travel(client: httpx.Client) -> str:
-    data = _tool(client, "teach", {"text": TEACH_TRAVEL, "case": "3001"})
-    action = str(data.get("action") or (data.get("follow") or {}).get("action") or "")
+def teach_unknown(client: httpx.Client) -> str:
+    ticket = str(SCENARIO["roles"]["unknown"]["ticket"])
+    expected = SCENARIO["unknown_action"]
+    data = _tool(client, "teach", {"text": SCENARIO["unknown_teach"], "case": ticket})
+    follow = data.get("follow") if isinstance(data.get("follow"), dict) else {}
+    action = str(data.get("action") or follow.get("action") or "")
     say = str(data.get("say") or "")
-    if action != "pending_approval" and "pending_approval" not in say and "approval" not in say.lower():
-        raise StepError(f"expected travel to go to approval, got {data}")
+    if action != expected and expected not in say and expected.replace("_", " ") not in say:
+        raise StepError(f"expected {expected}, got {data}")
     return say[:180]
 
 
@@ -225,45 +388,71 @@ def server_up(client: httpx.Client) -> bool:
     return response.status_code < 500
 
 
-STEPS = [
-    ("lesson", lesson),
-    ("stop_and_learn", stop_and_learn),
-    ("answer_question", answer),
-    ("run_ticket 3004 refused", ticket_refused),
-    ("start_exam 11/12 C9", exam),
-    ("teach C9 → Geselle", teach_c9),
-    ("add_rule impact C12", add_rule),
-    ("confirm_rule", confirm),
-    ("run_ticket 3003", ticket_3003),
-    ("run_ticket 3002", ticket_3002),
-    ("run_ticket 3001 ask", ticket_3001),
-    ("teach travel", teach_travel),
-    ("undo_last", undo),
-]
+def _steps() -> list:
+    roles = SCENARIO["roles"]
+    refusal = roles["refusal"]["ticket"]
+    judge = roles["judge"]["ticket"]
+    reject = roles["reject"]["ticket"]
+    unknown = roles["unknown"]["ticket"]
+    hole = SCENARIO["hole"]
+    return [
+        ("lesson", lesson),
+        ("stop_and_learn", stop_and_learn),
+        ("answer_question", answer),
+        (f"run_ticket {refusal} refused", ticket_refused),
+        (f"start_exam 11/12 {hole}", exam),
+        (f"teach {hole} → Geselle", teach_c9),
+        ("add_rule impact C12", add_rule),
+        ("confirm_rule", confirm),
+        (f"run_ticket {judge}", ticket_judge),
+        (f"run_ticket {reject}", ticket_reject),
+        (f"run_ticket {unknown} ask", ticket_unknown),
+        ("teach unknown", teach_unknown),
+        ("undo_last", undo),
+    ]
 
 
 def main() -> int:
+    global SCENARIO
     results = []
     with _client() as client:
+        if server_up(client):
+            try:
+                payload = client.get("/api/domain").json()
+            except Exception:
+                payload = {}
+            name = payload.get("name") if isinstance(payload, dict) else None
+            if name:
+                os.environ["DOMAIN"] = str(name)
+                SCENARIO = load_scenario()
+        steps = _steps()
         if not server_up(client):
-            for name, _fn in STEPS:
+            for name, _fn in steps:
                 results.append((name, False, 0.0, f"blocked: {BASE} is not serving"))
         else:
-            for name, fn in STEPS:
-                started = time.perf_counter()
-                try:
-                    detail = fn(client)
-                    ok = True
-                except Exception as exc:
-                    ok = False
-                    detail = str(exc).replace("\n", " ")
-                results.append((name, ok, time.perf_counter() - started, detail))
+            reset = client.post("/api/reset")
+            if reset.status_code >= 400:
+                for name, _fn in steps:
+                    results.append((name, False, 0.0, f"blocked: reset HTTP {reset.status_code}"))
+            else:
+                for name, fn in steps:
+                    started = time.perf_counter()
+                    try:
+                        detail = fn(client)
+                        ok = True
+                    except Exception as exc:
+                        ok = False
+                        detail = str(exc).replace("\n", " ")
+                    results.append((name, ok, time.perf_counter() - started, detail))
     failed = 0
+    print(
+        f"domain={SCENARIO['name']} phrases={SCENARIO['phrases_file']} live={SCENARIO['live_file']}"
+    )
     for name, ok, seconds, detail in results:
         mark = "✅" if ok else "❌"
         if not ok:
             failed += 1
-        print(f"{mark} {name:24} {seconds:6.1f}s  {detail}")
+        print(f"{mark} {name:28} {seconds:6.1f}s  {detail}")
     print(f"{len(results) - failed}/{len(results)} passed")
     return 0 if failed == 0 else 1
 

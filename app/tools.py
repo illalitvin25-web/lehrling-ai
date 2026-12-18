@@ -10,6 +10,7 @@ import os
 import time
 from pathlib import Path
 
+from dotenv import load_dotenv
 from fastapi import APIRouter, HTTPException, Request
 
 from app.executor import ExecutorBusy, confirm, current_pending, run
@@ -20,6 +21,7 @@ except ImportError:
     from app.grok import log
 
 ROOT = Path(__file__).resolve().parents[1]
+load_dotenv(ROOT / ".env")
 router = APIRouter()
 _background: set[asyncio.Task] = set()
 
@@ -49,13 +51,13 @@ async def _call(module: str, name: str, *args, **kwargs):
 
 
 async def _first(pairs: list[tuple[str, str]], *args, **kwargs):
-    last: MissingDevA | None = None
+    tried: list[str] = []
     for module, name in pairs:
         try:
             return await _call(module, name, *args, **kwargs)
-        except MissingDevA as exc:
-            last = exc
-    raise last or MissingDevA("no Dev A function matched")
+        except MissingDevA:
+            tried.append(f"{module}.{name}")
+    raise MissingDevA("missing " + ", ".join(tried) if tried else "no Dev A function matched")
 
 
 async def _emit(kind: str, text: str, speak: bool = False, **extra) -> None:
@@ -107,6 +109,29 @@ def _domain() -> dict:
         if isinstance(data, dict):
             return data
     raise MissingDevA(f"domains/{name}.json is missing")
+
+
+def ticket_noun(domain: dict | None = None) -> str:
+    """First word of the domain's ticket field. Invoice no → invoice, Request no → request."""
+    if domain is None:
+        try:
+            domain = _domain()
+        except MissingDevA:
+            domain = {}
+    field = str((domain or {}).get("ticket_field") or "ticket").strip()
+    word = field.split()[0].lower() if field else "ticket"
+    return word or "ticket"
+
+
+def _with_noun(text: str) -> str:
+    """Speak the domain ticket noun. Erp stays 'invoice'; medicine says 'request'."""
+    noun = ticket_noun()
+    if not text or noun == "invoice" or "invoice" not in text.lower():
+        return text
+    text = text.replace("invoices", noun + "s").replace("Invoices", noun.capitalize() + "s")
+    text = text.replace("an invoice", f"a {noun}").replace("An invoice", f"A {noun.capitalize()}")
+    text = text.replace("invoice", noun).replace("Invoice", noun.capitalize())
+    return text
 
 
 def _find_ticket(rows, ticket: str) -> dict | None:
@@ -242,7 +267,7 @@ async def start_lesson() -> dict:
         await _set_mode("lesson")
     except MissingDevA as exc:
         return {"say": "I couldn't start the lesson.", "error": str(exc)}
-    return {"say": "Lesson started. Show me the invoices and tell me why."}
+    return {"say": f"Lesson started. Show me the {ticket_noun()}s and tell me why."}
 
 
 async def add_comment(text: str = "") -> dict:
@@ -275,9 +300,11 @@ async def stop_and_learn() -> dict:
         result = await _call("app.learner", "learn")
     except MissingDevA as exc:
         return {"say": "I can't learn yet.", "error": str(exc)}
+    if isinstance(result, dict) and result.get("ok") is False:
+        say = _with_noun(str(result.get("say") or "I could not draw rules from that lesson."))
+        return {"say": say, "error": say, "questions": [], "rules": 0}
     skill = _as_skill(result)
     questions = _questions(result, skill)
-    blurb = _rule_blurb(skill)
     try:
         if questions:
             await _set_mode("answering", question=str(questions[0]))
@@ -285,9 +312,12 @@ async def stop_and_learn() -> dict:
             await _set_mode("idle")
     except MissingDevA as exc:
         log.warn("tools", "mode.missing", str(exc))
-    say = blurb
-    if questions:
-        say = f"{blurb} My question: {questions[0]}"
+    if isinstance(result, dict) and result.get("say"):
+        say = _with_noun(str(result["say"]))
+    else:
+        say = _rule_blurb(skill)
+        if questions:
+            say = f"{say} My question: {questions[0]}"
     await _emit("rule", say, speak=True)
     return {"say": say, "questions": questions, "rules": len(skill.get("rules") or [])}
 
@@ -297,17 +327,23 @@ async def answer_question(text: str = "") -> dict:
         result = await _call("app.learner", "answer", text)
     except MissingDevA as exc:
         return {"say": "I can't update the rules yet.", "error": str(exc)}
+    if isinstance(result, dict) and result.get("ok") is False:
+        say = _with_noun(str(result.get("say") or "I can't update the rules yet."))
+        return {"say": say, "error": say}
     skill = _as_skill(result)
     questions = _questions(result, skill)
+    if isinstance(result, dict) and result.get("say"):
+        say = _with_noun(str(result["say"]))
+    elif questions:
+        say = f"Got it. {questions[0]}"
+    else:
+        say = "Got it. I'll use that from now on."
     try:
         if questions:
             await _set_mode("answering", question=str(questions[0]))
-            say = f"Got it. {questions[0]}"
         else:
             await _set_mode("idle")
-            say = "Got it. I'll use that from now on."
     except MissingDevA as exc:
-        say = "Got it."
         return {"say": say, "error": str(exc)}
     return {"say": say, "questions": questions}
 
@@ -317,6 +353,16 @@ async def start_exam() -> dict:
         exam = importlib.import_module("app.exam")
     except ImportError as exc:
         return {"say": "The exam isn't ready yet.", "error": str(exc)}
+    start = getattr(exam, "start", None)
+    if callable(start):
+        result = start()
+        if inspect.isawaitable(result):
+            result = await result
+        if isinstance(result, dict) and result.get("ok") is False:
+            say = _with_noun(str(result.get("say") or "The exam did not start."))
+            return {"say": say, "error": say}
+        say = _with_noun(str((result or {}).get("say") or "Starting the exam. I'll tell you the result."))
+        return {"say": say}
     fn = getattr(exam, "run", None)
     if not callable(fn):
         return {"say": "The exam isn't ready yet.", "error": "exam.run is missing"}
@@ -412,11 +458,16 @@ async def teach(text: str = "", case: str | None = None) -> dict:
                 result = await _call("app.learner", "teach", text, case=case)
     except MissingDevA as exc:
         return {"say": "I can't take that lesson yet.", "error": str(exc)}
+    if isinstance(result, dict) and result.get("ok") is False:
+        say = _with_noun(str(result.get("say") or "I can't take that lesson yet."))
+        return {"say": say, "error": say, "case": case}
     try:
         await _set_mode("idle")
     except MissingDevA as exc:
         log.warn("tools", "mode.missing", str(exc))
     say = "I learned that."
+    if isinstance(result, dict) and result.get("say"):
+        say = _with_noun(str(result["say"]))
     if case is not None and str(case).isdigit():
         follow = await run_ticket(ticket=str(case))
         follow_say = follow.get("say") if isinstance(follow, dict) else ""
@@ -520,7 +571,7 @@ async def _wait_exam() -> None:
 async def run_ticket(ticket: str = "") -> dict:
     number = str(ticket).strip()
     if not number:
-        return {"say": "Which invoice should I take?"}
+        return {"say": f"Which {ticket_noun()} should I take?"}
     waited = False
     try:
         if await _exam_running():
@@ -549,7 +600,7 @@ async def run_ticket(ticket: str = "") -> dict:
         except MissingDevA:
             inputs = _live_inputs(number)
     except MissingDevA as exc:
-        return {"say": f"I can't find invoice {number}.", "error": str(exc), "ticket": number}
+        return {"say": f"I can't find {ticket_noun()} {number}.", "error": str(exc), "ticket": number}
     step_ms = int(os.getenv("LIVE_STEP_MS", "600") or "600")
     stop = level != "Meister"
     try:
@@ -557,7 +608,7 @@ async def run_ticket(ticket: str = "") -> dict:
     except ExecutorBusy as exc:
         raise exc
     except MissingDevA as exc:
-        return {"say": "I can't work that invoice yet.", "error": str(exc), "ticket": number}
+        return {"say": f"I can't work that {ticket_noun()} yet.", "error": str(exc), "ticket": number}
     status = result.get("status")
     if status == "uncertain":
         try:
@@ -599,7 +650,7 @@ async def run_ticket(ticket: str = "") -> dict:
         pass
     action = result.get("action") or "done"
     return {
-        "say": prefix + f"Done. The invoice is {action}.",
+        "say": prefix + f"Done. The {ticket_noun()} is {action}.",
         "status": status or "done",
         "action": action,
         "ticket": number,
@@ -679,7 +730,7 @@ TOOL_SPECS = [
     {
         "type": "function",
         "name": "start_lesson",
-        "description": "Start a lesson. The human will demonstrate invoices and explain why.",
+        "description": f"Start a lesson. The human will demonstrate {ticket_noun()}s and explain why.",
         "parameters": {"type": "object", "properties": {}, "additionalProperties": False},
     },
     {
@@ -735,7 +786,7 @@ TOOL_SPECS = [
     {
         "type": "function",
         "name": "teach",
-        "description": "Learn from the human's correction of a mistake or an unknown invoice.",
+        "description": f"Learn from the human's correction of a mistake or an unknown {ticket_noun()}.",
         "parameters": {
             "type": "object",
             "properties": {"text": {"type": "string"}, "case": {"type": "string"}},
@@ -768,7 +819,7 @@ TOOL_SPECS = [
     {
         "type": "function",
         "name": "run_ticket",
-        "description": "Handle one live invoice by its number.",
+        "description": f"Handle one live {ticket_noun()} by its number.",
         "parameters": {
             "type": "object",
             "properties": {"ticket": {"type": "string"}},

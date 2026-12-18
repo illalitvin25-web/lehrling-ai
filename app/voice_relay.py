@@ -560,6 +560,31 @@ class BrowserSession:
             await self.voice.close()
 
 
+@router.get("/api/voice/livekit_token")
+async def livekit_token():
+    """Room token for Percept-1. Missing credentials leave /ws/voice on Grok."""
+    from app.percept_agent import PerceptNotConfigured, issue_browser_token, missing
+
+    absent = missing()
+    if absent:
+        raise HTTPException(
+            503,
+            "LiveKit credentials are not set ("
+            + ", ".join(absent)
+            + "). Grok voice on /ws/voice is unchanged.",
+        )
+    try:
+        payload = await issue_browser_token()
+    except PerceptNotConfigured as exc:
+        log.error("voice", "livekit.not_configured", str(exc))
+        raise HTTPException(503, "Percept-1 is not configured. Grok voice on /ws/voice is unchanged.") from exc
+    except Exception as exc:
+        log.error("voice", "livekit.token_failed", "Percept-1 did not start", exc=exc)
+        raise HTTPException(503, "Percept-1 did not start. Grok voice on /ws/voice is unchanged.") from exc
+    log.info("voice", "livekit.token", "issued room token", room=payload.get("room"))
+    return payload
+
+
 @router.websocket("/ws/voice")
 async def ws_voice(websocket: WebSocket):
     await websocket.accept()
