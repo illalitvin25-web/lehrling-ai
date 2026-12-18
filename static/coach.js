@@ -76,7 +76,6 @@
   function renderState(state) {
     var role = state.domain && state.domain.agent_role ? state.domain.agent_role : "";
     document.getElementById("role-card").textContent = role;
-    document.getElementById("domain-name").textContent = state.domain ? state.domain.name : "";
     var trust = state.trust || {};
     var code = levelCode(trust.level);
     document.querySelectorAll("#levels [data-level]").forEach(function (node) {
@@ -134,6 +133,14 @@
       card.querySelector("span").textContent = rule.source || "";
       box.appendChild(card);
     });
+    var defaults = skill && Array.isArray(skill.default_actions) ? skill.default_actions : [];
+    var otherwise = defaults.map(function (step) { return step && step.name ? step.name : ""; }).filter(Boolean);
+    if (otherwise.length) {
+      var fallback = document.createElement("p");
+      fallback.className = "otherwise";
+      fallback.textContent = "Otherwise: " + otherwise.join(", ");
+      box.appendChild(fallback);
+    }
     var questions = skill && Array.isArray(skill.questions) ? skill.questions : [];
     var asks = document.getElementById("questions");
     var list = document.getElementById("question-list");
@@ -297,21 +304,54 @@
     }
   }
 
-  function renderLiveTickets() {
-    var box = document.getElementById("live-tickets");
-    if (box.childElementCount) return;
-    [
-      ["7001", "Walter Schmid · Tramadol"],
-      ["7002", "Gertrude Hofer · Third party"],
-      ["7003", "Hermann Koch · 82"],
-      ["7004", "Monika Graf · Simvastatin"]
-    ].forEach(function (row) {
-      var btn = document.createElement("button");
-      btn.type = "button";
-      btn.textContent = row[0] + " · " + row[1];
-      btn.addEventListener("click", function () { callTool("run_ticket", { ticket: row[0] }); });
-      box.appendChild(btn);
+  var liveTicketKey = "";
+
+  function liveRows(records, ticketField, customStart) {
+    var open = (records || []).filter(function (row) {
+      var no = Number(row[ticketField]);
+      return no && no < customStart;
     });
+    if (!open.length) return [];
+    var highest = 0;
+    open.forEach(function (row) {
+      var band = Math.floor(Number(row[ticketField]) / 1000);
+      if (band > highest) highest = band;
+    });
+    var group = open.filter(function (row) {
+      return Math.floor(Number(row[ticketField]) / 1000) === highest;
+    });
+    if (group.length > 4) return [];
+    return group;
+  }
+
+  async function renderLiveTickets() {
+    var box = document.getElementById("live-tickets");
+    try {
+      var domainRes = await api("/api/domain");
+      if (!domainRes.ok) return;
+      var domain = await domainRes.json();
+      var listUrl = (domain.records_api || "/api/praxisdesk/requests") + "?mode=live";
+      var listRes = await api(listUrl);
+      if (!listRes.ok) return;
+      var payload = await listRes.json();
+      var rows = liveRows(payload.invoices || [], domain.ticket_field || "Request no", Number(domain.custom_ticket_start) || 9001);
+      var key = rows.map(function (row) { return String(row[domain.ticket_field || "Request no"]); }).join(",");
+      if (key === liveTicketKey && box.childElementCount) return;
+      liveTicketKey = key;
+      box.innerHTML = "";
+      rows.forEach(function (row) {
+        var no = String(row[domain.ticket_field || "Request no"]);
+        var who = row.Patient || row.Vendor || "";
+        var what = row.Medication || "";
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.textContent = [no, who, what].filter(Boolean).join(" · ");
+        btn.addEventListener("click", function () { callTool("run_ticket", { ticket: no }); });
+        box.appendChild(btn);
+      });
+    } catch (err) {
+      await reportClient("ERROR", "coach.live", String(err), { data: {} });
+    }
   }
 
   async function renderJournal() {
@@ -381,6 +421,7 @@
     }
     var fallback = document.documentElement.dataset.voiceFallback === "1";
     document.getElementById("fallback-mark").hidden = !fallback;
+    await renderLiveTickets();
     await renderJournal();
   }
 
@@ -537,7 +578,6 @@
     liveOpen = false;
     document.getElementById("live-panel").classList.add("collapsed");
   }
-  renderLiveTickets();
   ensureTiles();
   refresh();
   window.setInterval(refresh, 2000);
