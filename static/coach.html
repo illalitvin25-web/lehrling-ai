@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lehrling</title>
+  <link rel="stylesheet" href="/static/coach.css">
+</head>
+<body>
+  <header class="top">
+    <div>
+      <p class="brand">Lehrling</p>
+      <p class="slogan">Show it once. It passes an exam. Then it works for you.</p>
+    </div>
+    <p class="role" id="role-card">Loading role…</p>
+    <div class="levels" id="levels" aria-label="Trust level">
+      <span data-level="L1">L1 Lehrling</span>
+      <span data-level="L2">L2 Geselle</span>
+      <span data-level="L3">L3 Meister</span>
+      <span class="segments" id="segments"></span>
+    </div>
+    <p class="limit" id="limit"></p>
+    <div class="health" id="health" title="Health"></div>
+    <details class="menu">
+      <summary aria-label="Menu">Menu ⋯</summary>
+      <button type="button" data-tool-reset="demo">Reset demo</button>
+      <button type="button" data-tool-reset="cache">Reset cache</button>
+      <button type="button" id="open-logs">Logs</button>
+      <p id="domain-name"></p>
+    </details>
+  </header>
+
+  <section class="voice panel">
+    <h2>Voice</h2>
+    <button type="button" data-voice="start">Start voice</button>
+    <button type="button" class="ptt" data-voice="ptt">Hold to talk</button>
+    <p class="hint">hold SPACE</p>
+    <p data-voice="status">ready</p>
+    <p class="fallback" id="fallback-mark" hidden>fallback</p>
+    <pre data-voice="log" class="lines"></pre>
+  </section>
+
+  <section class="panel">
+    <h2>1 · Lesson</h2>
+    <button type="button" data-tool="start_lesson">Start lesson</button>
+    <button type="button" data-tool="stop_and_learn">Stop &amp; Learn</button>
+    <ol id="lesson-feed" class="feed"></ol>
+  </section>
+
+  <section class="panel">
+    <h2>2 · What it learned</h2>
+    <div id="rules"></div>
+    <div id="questions" class="asks" hidden>
+      <h3>Lehrling asks</h3>
+      <ul id="question-list"></ul>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>3 · Exam</h2>
+    <button type="button" data-tool="start_exam">Start exam</button>
+    <p class="score" id="exam-score">0/12</p>
+    <div class="tiles" id="exam-tiles"></div>
+    <article class="fail" id="exam-fail" hidden></article>
+  </section>
+
+  <aside class="live panel" id="live-panel">
+    <button type="button" class="live-toggle" id="live-toggle">Agent · live</button>
+    <ol id="live-feed" class="feed"></ol>
+  </aside>
+
+  <section class="logs panel" id="logs-panel" hidden>
+    <h2>Logs</h2>
+    <label>Component <input id="log-component" type="text"></label>
+    <label>Level
+      <select id="log-level">
+        <option value="">all</option>
+        <option>INFO</option>
+        <option>WARN</option>
+        <option>ERROR</option>
+      </select>
+    </label>
+    <ol id="log-lines" class="feed"></ol>
+  </section>
+
+  <script src="/static/coach.js"></script>
+  <script src="/static/voice.js" data-mode="coach"></script>
+</body>
+</html>
