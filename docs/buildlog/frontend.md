@@ -96,5 +96,13 @@
 - Проблемы и решения: карточка показывала id правил вместо текста.
 - Ключевые запросы: Dev A — because из because_text до 16:00.
 
+## 15:06 — Коуч: серый индикатор untested
+- Сделано: точка здоровья со значением `untested` серая. `ok` и `open` остаются зелёными, ошибка красная.
+- Проверка: мок `grok_voice: untested` на 720 и 1440. Увеличенный ряд точек: зелёная, серая, красная. Горизонтального скролла нет.
+- Скриншоты: `/opt/cursor/artifacts/coach_health_720.png`, `/opt/cursor/artifacts/coach_health_1440.png`, `/opt/cursor/artifacts/coach_health_dots.png`
+- Коммит: ветка cursor/coach-health-gray-8a94
+- Проблемы и решения: `untested` красился красным, как ошибка.
+- Ключевые запросы: Dev A — серый индикатор grok_voice untested до 16:00.
+
 
 

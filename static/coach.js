@@ -102,7 +102,8 @@
     box.innerHTML = "";
     ["grok_text", "grok_voice", "stt", "tts", "executor_window", "db"].forEach(function (key) {
       var dot = document.createElement("span");
-      dot.className = "dot" + (okHealth(health[key]) ? " ok" : "");
+      var value = health[key];
+      dot.className = "dot" + (okHealth(value) ? " ok" : value === "untested" ? " untested" : "");
       dot.title = key + ": " + health[key];
       box.appendChild(dot);
     });
