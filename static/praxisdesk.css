@@ -1,189 +1,213 @@
-* {
-  box-sizing: border-box;
-}
+* { box-sizing: border-box; }
 
 html, body {
   margin: 0;
   padding: 0;
   width: 100%;
   overflow-x: hidden;
-  background: #008080;
-  color: #000;
-  font-family: Tahoma, "MS Sans Serif", "Segoe UI", sans-serif;
-  font-size: 16px;
-  line-height: 1.2;
+  background: #f4f7f6;
+  color: #1c2422;
+  font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  font-size: 15px;
+  line-height: 1.3;
 }
 
 .window {
-  width: 100%;
-  max-width: 1280px;
-  margin: 8px auto;
+  width: calc(100% - 24px);
+  max-width: 1120px;
+  margin: 12px auto;
   border-collapse: separate;
   border-spacing: 0;
-  background: #d4d0c8;
-  border: 2px solid #fff;
-  border-right-color: #404040;
-  border-bottom-color: #404040;
+  background: #fff;
+  border: 1px solid #d7e0dd;
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: 0 10px 30px rgba(28, 48, 42, 0.08);
 }
 
 .titlebar {
-  background: #000080;
+  background: #0f6e62;
   color: #fff;
-  font-weight: bold;
+  font-weight: 650;
   font-size: 18px;
-  padding: 4px 10px;
+  padding: 12px 16px;
 }
 
 .menubar, .statusbar {
-  background: #d4d0c8;
-  border-top: 1px solid #fff;
-  border-bottom: 1px solid #808080;
-  padding: 4px 10px;
-  font-size: 16px;
+  background: #f7faf9;
+  color: #5c6b67;
+  border: 0;
+  padding: 6px 16px;
+  font-size: 13px;
 }
 
+.menubar { display: none; }
+
 .workspace {
-  padding: 6px 8px;
+  padding: 12px 16px 14px;
   vertical-align: top;
+  background: #fff;
 }
 
 .open-scroll {
   max-height: 220px;
   overflow: auto;
-  margin: 0 0 6px;
+  margin: 0 0 10px;
+  border: 1px solid #e1e8e6;
+  border-radius: 12px;
 }
 
-.open-scroll .block {
-  margin: 0;
-}
+.open-scroll .block { margin: 0; }
 
 .block {
   width: 100%;
   border-collapse: collapse;
-  margin: 0 0 6px;
+  margin: 0 0 10px;
   background: #fff;
 }
 
 .block caption {
   caption-side: top;
   text-align: left;
-  font-weight: bold;
-  font-size: 16px;
-  padding: 2px 0 3px;
-  color: #000;
+  font-weight: 650;
+  font-size: 15px;
+  padding: 0 0 6px;
+  color: #1c2422;
 }
 
 .block th, .block td {
-  border: 1px solid #808080;
-  padding: 2px 6px;
+  border: 0;
+  border-bottom: 1px solid #e6eeeb;
+  padding: 5px 8px;
   text-align: left;
   vertical-align: middle;
 }
 
 .block th {
-  background: #000080;
-  color: #fff;
-  font-weight: bold;
+  background: #f3f7f6;
+  color: #3d4d49;
+  font-weight: 650;
+  font-size: 13px;
 }
 
-.block tbody tr:nth-child(even) td {
-  background: #ece9d8;
+.block tbody tr:nth-child(even) td { background: #fbfcfc; }
+
+.form-block {
+  border: 1px solid #e1e8e6;
+  border-radius: 12px;
+  overflow: hidden;
 }
 
 .form-block td.field {
   width: 34%;
-  background: #d4d0c8;
-  font-weight: bold;
+  background: #f7faf9;
+  font-weight: 600;
+  color: #31423e;
 }
 
-.form-block td.value {
-  background: #fff;
-}
+.form-block td.value { background: #fff; }
 
-label {
-  font-weight: bold;
-}
+label { font-weight: 600; }
 
 input, select, button {
   font: inherit;
-  font-size: 16px;
+  font-size: 15px;
 }
 
 input, select {
   width: 100%;
-  padding: 4px 6px;
-  border: 2px solid #808080;
-  border-right-color: #fff;
-  border-bottom-color: #fff;
+  padding: 6px 8px;
+  border: 1px solid #cfdad6;
+  border-radius: 8px;
   background: #fff;
+  color: #1c2422;
+}
+
+input:focus, select:focus {
+  outline: 2px solid #9fd4cb;
+  border-color: #0f6e62;
 }
 
 input[readonly] {
-  background: #ece9d8;
-  color: #000;
+  background: #f4f7f6;
+  color: #1c2422;
 }
 
 button {
-  min-height: 32px;
-  padding: 4px 8px;
-  background: #d4d0c8;
-  border: 2px solid #fff;
-  border-right-color: #404040;
-  border-bottom-color: #404040;
+  min-height: 34px;
+  padding: 6px 10px;
+  background: #fff;
+  color: #1c2422;
+  border: 1px solid #cfdad6;
+  border-radius: 8px;
   cursor: pointer;
 }
 
-button:active {
-  border-color: #404040;
-  border-right-color: #fff;
-  border-bottom-color: #fff;
+button:hover { background: #f3f7f6; }
+
+#approve-refill {
+  background: #0f6e62;
+  border-color: #0f6e62;
+  color: #fff;
 }
 
-.actions {
-  background: transparent;
+#reject {
+  color: #9b2c2c;
+  border-color: #e4bcbc;
 }
+
+.actions { background: transparent; }
 
 .actions td {
   border: 0;
   background: transparent;
   width: 20%;
+  padding: 0 4px 0 0;
 }
 
-.actions button {
-  width: 100%;
-}
+.actions button { width: 100%; }
 
 .status {
   min-height: 1.15em;
-  margin: 0 0 4px;
-  font-weight: bold;
-  font-size: 16px;
+  margin: 0 0 6px;
+  font-weight: 650;
+  font-size: 15px;
+  color: #0f6e62;
 }
 
 .empty {
-  font-style: italic;
+  font-style: normal;
+  color: #6b7a76;
   background: #fff;
 }
 
 #journal button {
-  min-height: 32px;
+  min-height: 28px;
   padding: 2px 10px;
-  font-size: 16px;
+  font-size: 13px;
 }
 
 .lehrling-widget {
-  max-width: 1280px;
-  margin: 0 auto 12px;
-  padding: 0 8px 8px;
+  max-width: 1120px;
+  margin: 0 auto 16px;
+  padding: 0 12px 8px;
+}
+
+.lehrling-widget .block {
+  border: 1px solid #d7e0dd;
+  border-radius: 12px;
+  overflow: hidden;
 }
 
 .lehrling-widget .rec {
   display: inline-block;
   margin-right: 8px;
   padding: 2px 8px;
-  background: #a00;
+  border-radius: 999px;
+  background: #c2413b;
   color: #fff;
-  font-weight: bold;
+  font-weight: 700;
+  font-size: 12px;
 }
 
 .lehrling-widget .chip {
@@ -194,34 +218,15 @@ button:active {
   white-space: normal;
 }
 
-.lehrling-widget .widget-actions button {
-  margin: 0 6px 6px 0;
-}
+.lehrling-widget .widget-actions button { margin: 0 6px 6px 0; }
 
 @media (max-width: 760px) {
-  html, body {
-    font-size: 18px;
-  }
+  .window { width: calc(100% - 12px); margin: 6px auto; border-radius: 12px; }
+  .actions tr, .actions td { display: block; width: 100%; }
+  .actions td { margin: 0 0 6px; padding: 0; }
+  #journal th, #journal td { font-size: 13px; }
+}
 
-  .titlebar, .block caption {
-    font-size: 16px;
-  }
-
-  .block th, .block td {
-    padding: 2px 4px;
-  }
-
-  .actions tr, .actions td {
-    display: block;
-    width: 100%;
-  }
-
-  .actions td {
-    margin: 0 0 6px;
-  }
-
-  #journal th, #journal td {
-    font-size: 15px;
-    padding: 4px;
-  }
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; }
 }

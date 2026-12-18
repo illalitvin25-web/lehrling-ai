@@ -40,5 +40,13 @@
 - Проблемы и решения: список живых запросов взят из 5M.5, отдельного публичного API для golden/med_live.json нет.
 - Ключевые запросы: приоритет Dev A — фаза 4 до 16:00.
 
+## 14:02 — Современный вид PraxisDesk и FinanzDesk
+- Сделано: по запросу пользователя обновлён только CSS `static/praxisdesk.css` и `static/finanzdesk.css`. Подписи и кнопки из 5M.1 и 5.1 не менялись. Светлый фон, скруглённые карточки, основное действие залито цветом. Меню 2003 скрыто, статусная строка осталась.
+- Проверка: подписи и кнопки на месте. Запрос 5003 загрузил Maria Bauer, Check interactions дал `Interactions checked: none critical`, Approve refill записал журнал. В окне 960×1040 кнопки на y=874, страница без прокрутки. 720 и 1440 без горизонтального скролла. На сервере `DOMAIN=med` список счетов FinanzDesk недоступен, вёрстка проверена через `/static/finanzdesk.html`.
+- Скриншоты: `/opt/cursor/artifacts/praxisdesk_modern_960.png`, `/opt/cursor/artifacts/praxisdesk_modern_960_loaded.png`, `/opt/cursor/artifacts/praxisdesk_modern_720.png`, `/opt/cursor/artifacts/finanzdesk_modern_1440.png`, `/opt/cursor/artifacts/finanzdesk_modern_720.png`
+- Коммит: ветка fe/design
+- Проблемы и решения: TZ 5.1 и 5M.1 всё ещё описывают стиль 2003 года. Пользователь явно выбрал новый вид для обеих программ, подписи и кнопки оставлены дословно.
+- Ключевые запросы: «давай поменяем дизайн. Сделай его не таким старомодным»; область — обе программы.
+
 
 
