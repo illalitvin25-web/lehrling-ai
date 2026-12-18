@@ -57,5 +57,9 @@
   "ticket_noun_plural": "invoices",
   "priority_outcomes": [
     "rejected"
+  ],
+  "safe_outcomes": [
+    "rejected",
+    "pending_approval"
   ]
 }

@@ -55,5 +55,10 @@
   "ticket_noun_plural": "requests",
   "priority_outcomes": [
     "rejected"
+  ],
+  "safe_outcomes": [
+    "rejected",
+    "to_doctor",
+    "appointment"
   ]
 }

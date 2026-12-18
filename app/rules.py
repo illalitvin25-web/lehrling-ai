@@ -284,17 +284,19 @@ def _clicks(actions: list | None) -> list[dict]:
     return out
 
 
-def _unseen(skill: dict, snapshot: dict, domain: dict) -> tuple[str, str] | None:
+def _unseen(skill: dict, snapshot: dict, domain: dict) -> list[tuple[str, str]]:
+    """All categorical values on the page that never appeared in the lesson: [(label, value), …]."""
     seen = (skill.get("seen") or {}).get("categorical") or {}
     fields = (snapshot or {}).get("fields") or {}
+    out = []
     for label in domain.get("categorical_fields", []):
         value = fields.get(label)
         if value is None or str(value).strip() == "" or label not in seen:
             continue
         known = {str(v).strip().lower() for v in seen[label]}
         if str(value).strip().lower() not in known:
-            return label, str(value)
-    return None
+            out.append((label, str(value)))
+    return out
 
 
 def _out_of_range(skill: dict, snapshot: dict, domain: dict) -> tuple[str, float, float, float] | None:
@@ -357,8 +359,10 @@ def decide(skill: dict, snapshot: dict, domain: dict, mode: str = "sandbox", qui
         options = list(terminal_buttons)
         ask = f" What should I do: {', '.join(options[:-1])} or {options[-1]}?" if len(options) > 1 else ""
         unseen = _unseen(skill or {}, snapshot, domain)
-        if unseen and outcome != "rejected":
-            uncertain, reason = True, f"I've never seen {unseen[0]} '{unseen[1]}' before.{ask}"
+        safe = set(domain.get("safe_outcomes") or ["rejected"])  # cautious outcomes need no question
+        if unseen and outcome not in safe:
+            what = " or ".join(f"{label} '{value}'" for label, value in unseen[:2])
+            uncertain, reason = True, f"I've never seen {what} before.{ask}"
         elif terminal_rule == "default":
             oor = _out_of_range(skill or {}, snapshot, domain)
             if oor:

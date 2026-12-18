@@ -44,7 +44,7 @@ def main() -> int:
         print(f"  {r.get('id'):>4}  {r.get('condition')}  →  {[a.get('name') for a in r.get('actions', [])]}")
     print(f"  dflt  {[a.get('name') for a in skill.get('default_actions', [])]}")
     print()
-    print(f"{'case':<5} {'invoice':<8} {'expected':<34} {'actual':<34} {'ok':<3} rules")
+    print(f"{'case':<5} {'ticket':<8} {'expected':<34} {'actual':<34} {'ok':<3} rules")
     passed, failed = 0, []
     for case in domain.golden_cases():
         expected = overrides.get(case["id"], case["expected"])

@@ -186,3 +186,4 @@ voice_relay.health() -> "ok" | "untested" | "error: …"
 - `state.pending.because_text`: rule texts for `because` ids, or "nothing special applies" for the default.
 - exam case results (`/api/exam/last` → `cases[]`): `expected_button`, `actual_button` (button names, not outcome codes).
 - `state.proposal`: `changes[]` with `from_button` / `to_button`, plus `live_changes[]` `{ticket, from_button, to_button}`.
+- `domains/*.json` `safe_outcomes` (med: rejected, to_doctor, appointment; erp: rejected, pending_approval): an unseen value does not make the agent ask when its decision is one of these. The question names up to two unseen values. A `teaching` question for a live/own ticket is the agent's own `uncertain_reason`.

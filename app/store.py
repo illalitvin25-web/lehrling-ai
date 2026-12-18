@@ -49,13 +49,27 @@ def get_mode() -> str:
     return _state["conversation"]["mode"]
 
 
+def _unsure_question(ticket: str) -> str:
+    """The agent's own reason for not knowing (same rules.decide on the ticket), else a plain question."""
+    from app import domain, rules
+    try:
+        record, inputs = domain.get_record(ticket), domain.ticket_inputs(ticket)
+        if record is not None:
+            snap = {"fields": {**record, **(inputs or {})}, "status": []}
+            d = rules.decide(load_skill() or {}, snap, domain.get(), mode="live", quiet=True)
+            if d.get("uncertain_reason"):
+                return d["uncertain_reason"]
+    except Exception as e:
+        log.warn("store", "mode.question_failed", f"could not explain {ticket}: {e}", exc=e)
+    return f"I don't know what to do with {domain.noun()} {ticket}. What should I do, and why?"
+
+
 def set_mode(mode: str, **ctx: Any) -> None:
     if mode not in MODES:
         raise ValueError(f"unknown mode {mode!r}")
     old = _state["conversation"]["mode"]
     if mode == "teaching" and ctx.get("case") and not ctx.get("question"):
-        from app import domain
-        ctx["question"] = f"I don't know what to do with {domain.noun()} {ctx['case']}. What should I do, and why?"
+        ctx["question"] = _unsure_question(str(ctx["case"]))
     _state["conversation"] = {"mode": mode, "question": ctx.get("question"), "case": ctx.get("case")}
     log.info("store", "mode.set", f"{old} → {mode}", old=old, new=mode, **{k: v for k, v in ctx.items() if k != "case"},
              **({"conv_case": ctx["case"]} if ctx.get("case") else {}))
