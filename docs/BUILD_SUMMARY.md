@@ -45,7 +45,7 @@ Detailed logs: [Dev A](buildlog/dev-a.md) · [Dev B](buildlog/dev-b.md) · [Fron
 | Cold start (cache cleared) | e2e 13/13 |
 | `grep` for case numbers and names in `app/` | only two docstrings; no rules or decisions for specific cases in code |
 
-**Voice:** "What did you learn?" → `get_state` in 0.8 s and a spoken answer; "Approve." while the agent waits → `decide` in 2.4 s, the request is approved in the journal. The fallback (`/api/voice/fallback`) handles approve / reject / undo / answers; free questions like "What did you learn?" are not covered there.
+**Voice:** "What did you learn?" → `get_state` in 0.8 s and a spoken answer; "Approve." while the agent waits → `decide` in 2.4 s, the request is approved in the journal. The fallback (`/api/voice/fallback`) handles approve / reject / undo / answers, and since PR #19 also "What did you learn?", "Start the exam" and "Run request 7003".
 
 **Reset demo:** 31–112 ms. After it: Lehrling, empty journal, no rules, no overrides, no exam, conversation idle, Grok cache kept (`scripts/reset_check.py`).
 
@@ -53,4 +53,11 @@ Detailed logs: [Dev A](buildlog/dev-a.md) · [Dev B](buildlog/dev-b.md) · [Fron
 
 - LiveKit credentials are on the demo Mac only. Until they are in `.env`, the label stays `voice · Grok`.
 - After Reset demo, reload the coach if the feed still shows the previous run.
-- The browser fallback voice does not understand free questions. The stage path is Mazed, then the buttons.
+- The browser fallback voice understands the stage phrases, not free questions. The stage path is Mazed, then the buttons.
+
+## After the freeze (17:10)
+
+- **PR #22, #26:** the coach got a Next line that names the current step, a step guide per section, labelled system status and a light theme for the projector. Ids unchanged, so e2e selectors still match.
+- **PR #27:** Percept said "I will … Should I go ahead?" twice (tool answer and event); now once. The voice instructions said "accounts payable team" on the GP stage; they now come from the domain ("Practice Assistant · reports to Dr. Huber (GP) … You never diagnose."). The coach scrolls Lehrling's question (approve card, unknown case, lesson question, failed exam case) into view.
+- Checked against the real `livekit-plugins-mazed` 0.1.0 wheel: `PerceptSession` arguments match, all 14 tools pass `tool_schemas`, `run_tool(get_state)` returns `say`. A live room still needs the LiveKit keys on the demo Mac.
+- **PTT fix:** a SPACE tap released before the browser gave the microphone (first press, permission prompt) left a recording running until the next press. Now it does not start; the next press records. Reproduced and checked with a delayed fake microphone in Chromium.

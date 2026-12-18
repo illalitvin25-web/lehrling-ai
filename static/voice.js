@@ -22,6 +22,8 @@
   let started = false;
   let fallback = false;
   let ptt = false;
+  let held = false; // SPACE or the button is still down
+  let arming = false; // waiting for the microphone after a press
   let status = "ready";
   let nextPlay = 0;
   const pcmQueue = [];
@@ -635,7 +637,8 @@
   }
 
   async function pttDown() {
-    if (ptt) return;
+    if (ptt || arming) return;
+    held = true;
     if (viaPercept) {
       toggleMute();
       return;
@@ -653,12 +656,21 @@
         return;
       }
     }
+    arming = true;
     try {
       if (MODE === "lesson" || !fallback) await ensureMic();
     } catch (err) {
       report(err && err.message ? err.message : err);
       if (MODE === "coach") enableFallback(String(err));
       else return;
+    } finally {
+      arming = false;
+    }
+    // Released while the browser was still asking for the microphone (first press):
+    // do not start a recording that nothing will stop. The next press records.
+    if (!held) {
+      setStatus("ready");
+      return;
     }
     ptt = true;
     lessonParts.length = 0;
@@ -673,6 +685,7 @@
   }
 
   function pttUp() {
+    held = false;
     if (viaPercept) return;
     if (!ptt) return;
     ptt = false;
