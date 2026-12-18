@@ -5,6 +5,13 @@
   var tiles = {};
   var liveOpen = true;
   var conversation = {};
+  var learnWait = false;
+
+  function setThinking(on) {
+    document.getElementById("thinking").hidden = !on;
+    var stop = document.querySelector("[data-tool='stop_and_learn']");
+    if (stop) stop.disabled = !!on;
+  }
 
   function reportClient(level, event, msg, extra) {
     if (reporting) return Promise.resolve();
@@ -87,6 +94,8 @@
     var levels = document.getElementById("levels");
     levels.classList.toggle("clearance", trust.level === "Geselle" || trust.level === "Meister");
     conversation = state.conversation || {};
+    var lesson = state.lesson || {};
+    setThinking(learnWait || (conversation.mode === "lesson" && lesson.active === false));
     var answering = conversation.mode === "answering";
     document.getElementById("answer-form").hidden = !answering;
     if (answering) document.getElementById("questions").hidden = false;
@@ -376,6 +385,11 @@
   }
 
   async function callTool(name, body) {
+    var learning = name === "stop_and_learn";
+    if (learning) {
+      learnWait = true;
+      setThinking(true);
+    }
     try {
       var res = await api("/api/tools/" + encodeURIComponent(name), {
         method: "POST",
@@ -385,6 +399,11 @@
       if (res.ok) await refresh();
     } catch (err) {
       await reportClient("ERROR", "coach.tool", String(err), { data: { name: name } });
+    } finally {
+      if (learning) {
+        learnWait = false;
+        setThinking(false);
+      }
     }
   }
 
