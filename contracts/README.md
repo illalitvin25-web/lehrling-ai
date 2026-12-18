@@ -94,9 +94,11 @@ rules.decide(skill: dict, snapshot: dict, domain: dict, mode: str) -> dict
 
 ### app.policy (M7) — executor calls it before the terminal click
 ```python
-policy.check(level: str, terminal: str, snapshot: dict, mode: str = "live") -> dict
+policy.check(level: str, terminal: str, snapshot: dict, mode: str = "live", record: bool = True) -> dict
 # -> {"allowed": bool, "needs_confirm": bool, "terminal": "<button to press, may be redirected>",
-#     "blocked_reason": str | None, "say": str}
+#     "blocked_reason": str | None, "say": str, "limit_eur": int, "level": str, "mode": str}
+# A block or a redirect is already written to the journal and emitted ("policy", speak=True) inside — don't repeat it.
+# Limit only for domain.spending_actions (booked); pending_approval / rejected are never blocked by it.
 # sandbox: always allowed, no confirm. Lehrling live: not allowed. Geselle: allowed + needs_confirm;
 # Book above GESELLE_LIMIT_EUR → terminal redirected to "Send to approval". Meister: autonomous, limit ×5.
 ```
@@ -124,13 +126,16 @@ impact.impact(old_skill, new_skill, cases) -> [{"case": "C12", "from": "booked",
 
 ### app.exam (M8)
 ```python
-exam.start() -> {"say", "run_id"}            # start_exam: background asyncio task, returns at once
+exam.start() -> {"ok", "say", "run_id"}      # start_exam: background asyncio task, returns at once
+exam.start_recheck(cases: list[str]) -> {"ok", "say"}   # background; learner.teach (exam case) calls it itself
 await exam.run() -> dict                      # full exam in the browser (exam_result.json)
 await exam.recheck(cases: list[str]) -> dict  # listed cases live, the rest via rules.decide on snapshot_fields
 exam.last() -> dict | None                    # GET /api/exam/last
 exam.is_running() -> bool
-await exam.wait_done(timeout=30) -> bool      # run_ticket waits for the exam instead of 409
+await exam.wait_done(timeout=30) -> bool      # run_ticket waits for the exam instead of 409 (emits "Finishing the exam first.")
 ```
+Exam stream events (kind "exam") carry extra keys for the coach tiles: `case`, `pass` (bool), `rechecked` (bool);
+the final one has `final: true`, `passed`, `total`, `failed` and `speak: true`. Only the first case and the result speak.
 
 ### app.db
 ```python

@@ -441,5 +441,10 @@ async def teach(text: str, case: str | None = None) -> dict:
     say = f"Understood. New rule: {rule['description'].rstrip('.')}." if rule else "Understood, I updated my rules."
     store.set_mode("idle")
     events.emit("rule", say, speak=True, component="learner", case=ctx["id"])
+    recheck = None
+    if ctx["kind"] == "exam":  # M8: re-check instead of a full exam; the failed case runs live again
+        from app import exam
+        recheck = exam.start_recheck([ctx["id"]])
+        say += " Let me re-check the exam."
     return {"ok": True, "say": say, "skill": skill, "rule": rule, "case": ctx["id"],
-            "rerun": ctx["id"] if ctx["kind"] == "live" else None, "problems": problems}
+            "rerun": ctx["id"] if ctx["kind"] == "live" else None, "recheck": recheck, "problems": problems}
