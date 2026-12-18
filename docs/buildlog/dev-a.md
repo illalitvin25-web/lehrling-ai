@@ -216,3 +216,11 @@ Reset demo → /coach (вбудований браузер, 1024 px) + окно 
 ## 15:39 — коротше пояснення для «інакше»
 - `rules.py`: пояснення default-гілки «default: nothing special applies, so Approve refill» → «nothing special applies». Тепер: «I will Approve refill, because nothing special applies. Should I go ahead?».
 - Перевірка: e2e 13/13 (кеш спрацював, learn 0.0 с), golden_check з overrides 12/12, reset_check OK. Ключ кешу Grok не залежить від цього тексту.
+
+## 15:56 — PR #20 Dev B (c5e0160): Percept-1 через LiveKit, без ключів
+- Сервер перезапущено. `reset_check.py` 11/11 (69 мс), `e2e.py` **13/13**.
+- `LIVEKIT_*` у .env порожні → `/api/health`: `percept: missing`, `voice_provider: grok`. Коуч: «voice · Grok»; Start voice просить лише мікрофон (getDisplayMedia не викликається — перевірено підміною в сторінці), статус «ready».
+- Голос `/ws/voice`: «Run request 7004.» → «I will Approve refill, because nothing special applies. Should I go ahead?» ✅; «What did you learn?» в idle → «I'm at level Geselle. I know 8 rules: …» ✅ (у режимі deciding — «I am waiting for you to approve…», як і має бути).
+- SPACE на уроці: **не перевірено наживо.** Playwright із фейковим мікрофоном (headless і видиме вікно): SPACE ловиться, Percept пропущено (`perceptAvailable=false`), `getUserMedia` викликано — але проміс мікрофона в автоматизації на macOS не повертається, тож запису й транскрипції нема. Потрібна ручна перевірка зі справжнім мікрофоном (30 с). За кодом: якщо відпустити SPACE раніше, ніж браузер дасть мікрофон (перший раз — вікно дозволу), запис стартує після і закінчиться лише наступним натисканням.
+- П.3 (LiveKit з ключами) не робився: ключів у .env нема.
+- STAGE.md: розділ «Mazed» — коли вмикаємо, яке вікно шарити, як вимкнути на сцені.

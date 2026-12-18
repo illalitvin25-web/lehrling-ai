@@ -67,3 +67,10 @@ Only the main rule is warmed in the cache. A spare rule is a live Grok call (~3 
 | The agent window hangs or the coach looks wrong | Reload the coach page (F5). State lives on the server. |
 | Everything broke | `Menu ⋯` → **Reset demo** (< 0.1 s) and start again from the lesson. The cache stays, so the second run is fast. |
 | Server is down | In the terminal: `./run.sh`, wait 5 s, Reset demo. |
+
+## Mazed (Percept-1 via LiveKit)
+
+- **Default: off.** The demo runs on Grok voice. The coach shows `voice · Grok`; `/api/health` → `percept: missing`.
+- **Switch on only if** `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET` are in `.env` (never in git or chat) **and** the full check passed before 16:15: health `percept: configured`, Start voice → share the window, "What did you learn?" and "Run request 7004" answered by voice with a real click.
+- **Which window to share:** the agent's browser window with PraxisDesk (right half, `AGENT_WINDOW`), not the coach and not the whole screen.
+- **Switch off on stage:** clear the three `LIVEKIT_*` lines in `.env`, restart the server (`./run.sh`), reload the coach (F5). It is Grok again: `voice · Grok`, no screen picker. Then Menu ⋯ → Reset demo if needed; the Grok cache stays.
