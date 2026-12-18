@@ -163,3 +163,8 @@ Reset demo → /coach (вбудований браузер, 1024 px) + окно 
   - режим deciding (run_ticket 7004) → «Approve.» → `decide` за 2.4 с → «Done — the action has been approved.», рядок 7004 approved у журналі, режим idle.
   - `tail_logs.py --component voice --level WARN`: порожньо.
 - Запасний голос `/api/voice/fallback` (текст від Web Speech): «approve» → decide, «undo that» → undo_last ✓; «What did you learn?», «start the exam», «run request 7003» → «I didn't catch that» (у voice_intents нема цих шаблонів). Сам Web Speech у браузері автоматизацією не перевірити.
+
+## 15:20 — Reset demo
+- Зроблено: `/api/reset` додатково скидає непідтверджене правило судді (`impact._pending`) і буфер подій (перезавантажений коуч не показує минулий прогін). `scripts/reset_check.py` — 11 перевірок.
+- Перевірка 2 рази: (1) після голосових тестів — 31 мс; (2) кнопкою Reset demo у коучі після повного e2e — 112 мс у браузері (71 мс сервер). Обидва рази: L1 streak 0, журнал порожній (live і sandbox), skill / trace / exam_last / golden_overrides / власні випадки видалені, conversation idle, pending і proposal порожні, кеш Grok на місці (10 файлів).
+- Помічено (FE): без перезавантаження сторінки коуч лишає старі рядки в «Agent · live».

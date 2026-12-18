@@ -221,10 +221,13 @@ async def api_undo(log_id: int):
 @app.post("/api/reset")
 async def api_reset():
     """Everything except the Grok cache and the logs."""
+    from app import impact
     db.reset()
     store.reset()
     trust.reset()
     domain.reset_custom()
+    impact._pending = None
+    events.clear()
     events.emit("open", "Demo reset. I'm a Lehrling again.", component="store")
     return {"ok": True, "state": store.get_state()}
 

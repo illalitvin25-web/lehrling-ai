@@ -54,6 +54,11 @@ def unsubscribe(q: asyncio.Queue) -> None:
         _subscribers.remove(q)
 
 
+def clear() -> None:
+    """Reset demo: a reloaded coach must not replay the previous run (seq keeps counting for open streams)."""
+    _buffer.clear()
+
+
 def recent(since: int = 0) -> list[dict]:
     return [e for e in _buffer if e["seq"] > since]
 
