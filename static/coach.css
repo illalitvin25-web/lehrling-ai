@@ -122,6 +122,8 @@ h2 { margin: 0 0 8px; font-size: 18px; }
 .fields { font-size: 20px; color: var(--text); }
 .examples { color: var(--accent); }
 .proposal, .decision, .lock { border: 1px solid var(--accent); border-radius: 8px; padding: 8px; margin-top: 8px; }
+.proposal-ask { margin: 6px 0; color: var(--accent); font-weight: 700; }
+#proposal-rule { margin: 6px 0 0; }
 .lock { color: var(--accent); }
 #own-case label, #judge-step label, #unknown label, #answer-form label, #exam-teach label { display: block; margin: 6px 0; color: var(--muted); }
 #own-case input, #own-case select, #rule-text, #teach-text, #answer-text, #exam-teach-text {
