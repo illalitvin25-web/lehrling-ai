@@ -50,5 +50,10 @@
   "spending_actions": [],
   "amount_field": "Age",
   "custom_ticket_start": 9001,
-  "over_limit_outcome": "to_doctor"
+  "over_limit_outcome": "to_doctor",
+  "ticket_noun": "request",
+  "ticket_noun_plural": "requests",
+  "priority_outcomes": [
+    "rejected"
+  ]
 }

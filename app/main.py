@@ -204,7 +204,7 @@ async def api_undo(log_id: int):
         raise HTTPException(status_code=404, detail=str(e))
     entry = result["entry"]
     if not result.get("already"):
-        ticket = entry["detail"].get("invoice_no") or entry["detail"].get("order_no") or ""
+        ticket = domain.ticket_of(entry["detail"])
         events.emit("result", f"Undone: {entry['action']} {ticket}".strip(), component="store")
         if entry["actor"] == "agent" and entry["mode"] == "live":
             trust.on_undo()

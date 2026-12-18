@@ -180,7 +180,7 @@ async def run(run_id: str | None = None) -> dict:
                 db.reset("sandbox")
                 log.info("exam", "exam.full.start", f"exam started: {len(cases)} cases, skill v{skill.get('version')}",
                          skill_version=skill.get("version"))
-                events.emit("exam", f"Exam started: {len(cases)} invoices in the sandbox.", component="exam",
+                events.emit("exam", f"Exam started: {len(cases)} {domain.noun(True)} in the sandbox.", component="exam",
                             total=len(cases))
                 results = []
                 for i, case in enumerate(cases):
@@ -264,7 +264,7 @@ def start() -> dict:
     run_id = new_id("e")
     _spawn(run(run_id), f"exam-{run_id}")
     n = len(domain.golden_cases())
-    return {"ok": True, "say": f"Starting the exam: {_word(n).lower()} invoices in the sandbox.", "run_id": run_id}
+    return {"ok": True, "say": f"Starting the exam: {_word(n).lower()} {domain.noun(True)} in the sandbox.", "run_id": run_id}
 
 
 def start_recheck(cases: list[str]) -> dict:

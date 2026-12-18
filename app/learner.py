@@ -205,7 +205,7 @@ def validate_skill(skill: dict, dom: dict, extra_fields: list[dict], strict_valu
 
 
 def self_check(skill: dict, tickets: list[dict], dom: dict) -> list[str]:
-    """Replay the lesson: the rules must reproduce what the master clicked on every invoice."""
+    """Replay the lesson: the rules must reproduce what the master clicked on every ticket."""
     problems = []
     for t in tickets:
         d = rules.decide(skill, t["snapshot"], dom, mode="sandbox", quiet=True)
@@ -266,7 +266,7 @@ async def learn() -> dict:
     trace = store.load_trace()
     tickets = lesson_tickets(trace, dom)
     if not trace or not tickets:
-        say = "I haven't seen you finish an invoice yet. Please show me at least one."
+        say = f"I haven't seen you finish a {domain.noun()} yet. Please show me at least one."
         log.warn("learner", "learn.empty", say, events=len(trace))
         store.set_mode("idle")
         return {"ok": False, "say": say}
@@ -393,7 +393,7 @@ async def teach(text: str, case: str | None = None) -> dict:
     case = case or store.get_conversation().get("case")
     ctx = _case_context(str(case)) if case else None
     if ctx is None:
-        return {"ok": False, "say": "Which invoice do you mean? I don't have a case to learn from."}
+        return {"ok": False, "say": f"Which {domain.noun()} do you mean? I don't have a case to learn from."}
     trace = store.load_trace()
     tickets = lesson_tickets(trace, dom)
     extra_fields = [(e.get("snapshot") or {}).get("fields") or {} for e in trace if e.get("snapshot")] + [ctx["fields"]]
@@ -447,3 +447,59 @@ async def teach(text: str, case: str | None = None) -> dict:
         say += " Let me re-check the exam."
     return {"ok": True, "say": say, "skill": skill, "rule": rule, "case": ctx["id"],
             "rerun": ctx["id"] if ctx["kind"] == "live" else None, "recheck": recheck, "problems": problems}
+
+
+async def add_rule(text: str) -> dict:
+    """add_rule (M5): the judge's rule → {"question"} if ambiguous, else a proposal with the exam decisions it changes."""
+    from app import impact
+
+    dom = domain.get()
+    old = store.load_skill()
+    if not old:
+        return {"ok": False, "say": "I haven't learned anything yet. Please show me a lesson first."}
+    trace = store.load_trace()
+    extra_fields = [(e.get("snapshot") or {}).get("fields") or {} for e in trace if e.get("snapshot")]
+    extra_fields += [dict(c["snapshot_fields"]) for c in domain.golden_cases()]  # values the judge can refer to
+    payload = {"app": app_context(dom, extra_fields), "skill": _for_grok(old), "rule": text}
+    old_ids = {r["id"] for r in old.get("rules", [])}
+
+    def check(raw):
+        if not isinstance(raw, dict):
+            return ["answer must be a JSON object"], []
+        if raw.get("question") and not raw.get("rules"):
+            return [], []
+        skill = normalize_skill(raw, old)
+        errors, warnings = validate_skill(skill, dom, extra_fields)
+        new = [r for r in skill["rules"] if r["id"] not in old_ids]
+        if len(new) != 1:
+            errors.append(f"add exactly one new rule (id J1 or the next free J number); you added {len(new)}")
+        if len(skill["rules"]) - len(new) != len(old_ids):
+            errors.append("keep every existing rule unchanged")
+        return errors, warnings
+
+    try:
+        raw, problems, _ = await _ask("add_rule", prompts.ADD_RULE, payload, fast=True, check=check)
+    except Exception as e:
+        return _fail("add_rule", e)
+    if raw.get("question") and not raw.get("rules"):
+        question = str(raw["question"])
+        log.info("learner", "add_rule.question", question, text=text)
+        return {"ok": True, "question": question, "say": question}
+    if problems:
+        return _fail("add_rule", LearnError("; ".join(problems[:3])))
+    skill = normalize_skill(raw, old)
+    rule = next(r for r in skill["rules"] if r["id"] not in old_ids)
+    rule["source"] = "judge"
+    if not rule["description"]:
+        rule["description"] = text
+    grok_position = [r["id"] for r in skill["rules"]].index(rule["id"])
+    skill = impact.place_judge_rules(skill, dom, {rule["id"]})
+    log.info("learner", "add_rule.done", f"{rule['id']}: {rule['condition']} → {[a['name'] for a in rule['actions']]}",
+             rule=rule, grok_position=grok_position, placed_at=[r["id"] for r in skill["rules"]].index(rule["id"]),
+             order=[r["id"] for r in skill["rules"]])
+    return impact.propose(old, skill, rule, text)
+
+
+def confirm_rule(approve: bool = False) -> dict:
+    from app import impact
+    return impact.confirm_rule(approve)

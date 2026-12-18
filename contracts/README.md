@@ -48,6 +48,8 @@ from app.config import settings   # XAI_API_KEY, GROK_MODEL, GROK_MODEL_FAST, VO
 ### app.domain
 ```python
 domain.get() -> dict                       # domains/$DOMAIN.json
+domain.noun(plural=False) -> "request" | "invoice"   # ticket_noun / ticket_noun_plural: use in every spoken text
+domain.ticket_key() -> "request_no"        # commit body key from ticket_field; domain.ticket_of(detail) -> "7001"
 domain.get_record(no: str) -> dict | None  # label-keyed record (golden + judge's own cases 9xxx)
 domain.ticket_inputs(ticket: str) -> dict | None   # inputs for run_ticket: from golden/erp_live.json or a judge's own case
 domain.outcome(button: str) -> str | None  # "Book" -> "booked"
@@ -121,9 +123,15 @@ await learner.answer(text) -> {"say", "skill", "questions"}       # answer_quest
 await learner.teach(text, case=None) -> {"say", "skill", "rule", "rerun": ticket | None}
 #   case = exam case id ("C9") or live ticket ("3001"); None → conversation.case.
 #   rerun: if the lesson came from a live "I don't know" → tools.py calls run_ticket(rerun) right away.
-await learner.add_rule(text) -> {"say", "proposal" | None, "question" | None}
-await learner.confirm_rule(approve: bool) -> {"say", "skill", "recheck"}
-impact.impact(old_skill, new_skill, cases) -> [{"case": "C12", "from": "booked", "to": "pending_approval"}]
+await learner.add_rule(text) -> {"ok", "say", "question"}                       # ambiguous rule: ask back
+                             | {"ok", "say", "proposal", "changes", "live_changes"}  # say: "Your rule changes one exam decision: C12 from Approve refill to Send to doctor. Should I adopt it?"
+#   proposal = {"rule", "changes", "live_changes", "text"}; also in state.proposal; mode confirming_rule.
+#   The judge rule is placed by code right after the leading rules whose outcome is in domain.priority_outcomes
+#   (reject), before all others (TZ 5M.6). No emit here: tools.add_rule emits "impact" speak=True.
+impact.confirm_rule(approve: bool) -> {"ok", "say", "adopted", "changed", "recheck"}   # learner.confirm_rule = same
+#   approve: save skill, data/golden_overrides.json for changed cases, exam.start_recheck(changed); else discard.
+impact.impact(old_skill, new_skill, cases) -> [{"case", "from", "to", "from_button", "to_button", "rule"}]
+impact.live_impact(old_skill, new_skill) -> [{"ticket", "from", "to", "from_button", "to_button"}]
 ```
 
 ### app.exam (M8)

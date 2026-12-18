@@ -113,16 +113,17 @@ def undo(log_id: int) -> dict:
 
 
 def active_tickets(app: str, mode: str) -> set[str]:
-    """Tickets with a committed, not reverted record (hidden from 'Open invoices')."""
+    """Tickets with a committed, not reverted record (hidden from the open list)."""
+    from app import domain
     with _lock:
         rows = _db().execute(
             "SELECT state_json FROM records WHERE app=? AND mode=? AND status!='reverted'", (app, mode)).fetchall()
     out = set()
     for r in rows:
         state = json.loads(r["state_json"] or "{}")
-        for key in ("invoice_no", "order_no", "ticket"):
-            if state.get(key):
-                out.add(str(state[key]))
+        ticket = domain.ticket_of(state)
+        if ticket:
+            out.add(ticket)
     return out
 
 
@@ -139,13 +140,13 @@ def reset(mode: str | None = None) -> None:
 
 def undo_last(actor: str = "agent", mode: str = "live") -> dict:
     """undo_last tool: revert the latest agent action in live mode (trust.on_undo is called by tools.py)."""
-    from app import events
+    from app import domain, events
 
     entry = last_log(actor, mode)
     if entry is None:
         log.info("store", "db.undo_last.empty", "nothing to undo")
         return {"ok": False, "reason": "nothing to undo"}
     result = undo(entry["id"])
-    ticket = entry["detail"].get("invoice_no") or entry["detail"].get("order_no") or ""
+    ticket = domain.ticket_of(entry["detail"])
     events.emit("result", f"Undone: {entry['action']} {ticket}".strip(), component="store")
     return {k: v for k, v in result.items() if k != "entry"}

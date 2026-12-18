@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import re
 import threading
 from functools import lru_cache
 from typing import Any
@@ -26,6 +27,27 @@ def get() -> dict:
 
 def app_name() -> str:
     return get()["app_path"].strip("/")
+
+
+def noun(plural: bool = False) -> str:
+    """What one ticket is called in this domain (invoice, request, …), for spoken texts."""
+    d = get()
+    one = d.get("ticket_noun") or "item"
+    return d.get("ticket_noun_plural") or f"{one}s" if plural else one
+
+
+def ticket_key() -> str:
+    """Key of the ticket in a commit body: "Invoice no" → invoice_no, "Request no" → request_no."""
+    return re.sub(r"[^a-z0-9]+", "_", get()["ticket_field"].lower()).strip("_")
+
+
+def ticket_of(detail: dict) -> str:
+    """Ticket number from a commit / journal detail of any domain."""
+    detail = detail or {}
+    for key in (ticket_key(), "ticket", "invoice_no", "order_no", "request_no"):
+        if detail.get(key):
+            return str(detail[key])
+    return ""
 
 
 @lru_cache(maxsize=1)
@@ -109,7 +131,7 @@ def add_custom(body: dict) -> dict:
     base_no = str(body.get("base") or body.get(key) or "").strip()
     base = get_record(base_no) if base_no else None
     if base is None:
-        raise ValueError(f"unknown base invoice {base_no!r}")
+        raise ValueError(f"unknown base {noun()} {base_no!r}")
     with _lock:
         custom = _custom()
         used = {int(c["ticket"]) for c in custom if str(c.get("ticket", "")).isdigit()}

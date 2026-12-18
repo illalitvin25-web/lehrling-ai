@@ -43,16 +43,16 @@ def check(level: str, terminal: str | None, snapshot: dict, mode: str | None = N
     if mode != "live":  # sandbox / exam: the agent acts strictly by its rules
         return base
     if not terminal or not outcome:
-        result = {**base, "allow": False, "reason": "I don't have a final action for this invoice."}
+        result = {**base, "allow": False, "reason": f"I don't have a final action for this {domain.noun()}."}
         log.warn("policy", "policy.block", result["reason"], ticket=ticket, terminal=terminal, level=level)
         return result
     if level not in ("Geselle", "Meister"):
         result = {**base, "allow": False,
-                  "reason": "I haven't passed my exam yet, so I'm not allowed to process real invoices."}
+                  "reason": f"I haven't passed my exam yet, so I'm not allowed to handle real {domain.noun(True)}."}
         log.info("policy", "policy.block", f"{level}: {terminal} on {ticket} blocked (exam not passed)",
                  ticket=ticket, terminal=terminal, level=level)
         if record:
-            _journal(mode, "policy_block", {"invoice_no": ticket, "terminal": terminal, "reason": "exam not passed"})
+            _journal(mode, "policy_block", {"ticket": ticket, "terminal": terminal, "reason": "exam not passed"})
         return result
 
     limit = trust.limit_for(level)
@@ -61,14 +61,14 @@ def check(level: str, terminal: str | None, snapshot: dict, mode: str | None = N
         if amount is None or amount > limit:
             safe = domain.button_for(dom.get("over_limit_outcome"))
             if amount is None:
-                reason = f"I can't read the amount, so I won't {terminal.lower()} it myself: sending it to approval."
+                reason = f"I can't read the {dom.get('amount_field', 'amount').lower()}, so I won't {terminal.lower()} it myself: {safe.lower()} instead."
             else:
-                reason = f"{amount:g} euros is above my limit of {limit} euros, so I'm sending it to approval instead."
+                reason = f"{amount:g} euros is above my limit of {limit} euros, so I'll {safe.lower()} instead."
             log.info("policy", "policy.redirect", f"{terminal} → {safe} on {ticket}: above limit {limit}",
                      ticket=ticket, terminal=terminal, redirected_to=safe, amount=amount, limit=limit, level=level)
             if record:
                 _journal(mode, "policy_limit",
-                         {"invoice_no": ticket, "terminal": terminal, "redirected_to": safe, "amount": amount, "limit": limit})
+                         {"ticket": ticket, "terminal": terminal, "redirected_to": safe, "amount": amount, "limit": limit})
             return {**base, "allow": False, "redirect": safe, "reason": reason}
 
     result = {**base, "needs_confirm": level == "Geselle"}

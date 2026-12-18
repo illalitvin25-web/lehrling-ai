@@ -255,7 +255,7 @@ def evaluate(cond: str, snapshot: dict) -> bool:
 # ---------------------------------------------------------------- exam cases without a browser
 
 def case_snapshot(case: dict) -> dict:
-    """Snapshot of an exam case (6.4) as the page would show it after loading the invoice."""
+    """Snapshot of an exam case (6.4) as the page would show it after loading the ticket."""
     return {"fields": dict(case.get("snapshot_fields") or {}), "status": []}
 
 
@@ -366,7 +366,7 @@ def decide(skill: dict, snapshot: dict, domain: dict, mode: str = "sandbox", qui
                 reason = (f"{oor[0]} {oor[1]:g} is far outside what I saw in the lesson "
                           f"({oor[2]:g} to {oor[3]:g}).{ask}")
         if terminal is None and not uncertain:
-            uncertain, reason = True, f"None of my rules covers this invoice.{ask}"
+            uncertain, reason = True, f"None of my rules covers this {domain.get('ticket_noun', 'case')}.{ask}"
 
     actions = intermediate + ([{"op": "click", "name": terminal}] if terminal else [])
     result = {"actions": actions, "terminal": terminal, "outcome": outcome, "terminal_rule": terminal_rule,

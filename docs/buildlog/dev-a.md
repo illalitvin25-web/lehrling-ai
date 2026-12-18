@@ -65,3 +65,19 @@
 - Перевірка (сервер, `POST /api/tools/stop_and_learn` 3 рази поспіль, без кешу, grok-4.5): 15 с / 21 с / 19 с; щоразу R1 `num("Amount") > 5000` → Send to approval, R2 new → Check UID, Book, R3 known → Book; самоперевірка 0 проблем; питання про рівно 5000 є всі 3 рази. Далі ланцюжок на Grok + Playwright: answer «exactly 5000 I book» (2 с) → іспит 11/12 провал C9 (15 с) → teach C9 (2 с, R5 `text("Pay to") == "new account from invoice"` → Reject, першим) → recheck 1 live + 11 rules → 12/12 → Geselle.
 - Не перевірено: голосом (тільки через /api/tools), add_rule / M5 ще нема.
 - Коміт: «M4: verified on real Grok, pick models»
+
+## 14:05 — Домен med, M5 (правило судді), M4 на уроці 5M.3
+- Зроблено: `DOMAIN=med` у `.env`. У domains/*.json додав `ticket_noun` / `ticket_noun_plural` (request / invoice) і `priority_outcomes: ["rejected"]`; `domain.noun()`, `ticket_key()`, `ticket_of()` — усі мої тексти й ключі журналу без «invoice» (policy, exam, learner, rules, db, main, prompts). `impact.py`: `impact`, `live_impact`, `place_judge_rules`, `propose`, `confirm_rule` (golden_overrides + recheck змінених). `learner.add_rule`: ADD_RULE на швидкій моделі, рівно одне нове правило, решта без змін; правило судді код ставить одразу після правил Reject (5M.6), позиція від Grok ігнорується.
+- Перевірка без Grok: med golden 11/12 (C9) і 12/12, erp 11/12 без змін; ping `{"ok": true}`. «Over 75 → doctor» у кінці списку змінює 0 кейсів, після place_judge_rules — тільки C12 (Approve refill → Send to doctor) і живий 7003; «under 40 → appointment» — тільки C11.
+- Перевірка M4 на справжньому Grok (урок 5M.3 записаний через API уроку у форматі recorder, знімки з `/api/praxisdesk/requests/{no}`, бо сторінки /praxisdesk ще нема; кеш чистився перед кожним прогоном):
+
+  | прогін | learn (grok-4.5) | самоперевірка | питання про 180 | answer → golden | teach C9 → golden |
+  |---|---|---|---|---|---|
+  | 1 | 21.9 с | 0 проблем | так | 1.8 с → 11/12 (C9) | 2.3 с → 12/12 |
+  | 2 | 70.1 с | 0 проблем | так | 1.7 с → 11/12 (C9) | 2.2 с → 12/12 |
+  | 3 | 55.0 с | 0 проблем | так | 1.5 с → 11/12 (C9) | 1.7 с → 12/12 |
+
+  Правила щоразу: `num("Days since last visit") > 180` → Book appointment; `num("Other medications") > 0` → Check interactions, Approve refill; default Approve refill; після teach першим `text("Requested by") == "third party"` → Reject. add_rule на Grok (~2 с): «Patients over 75 always go to the doctor» → J1 `num("Age") > 75` → Send to doctor, поставлено після правила Reject, змінює тільки C12, живий 7003 → to_doctor; «under 40» → тільки C11.
+- Ризик: learn на grok-4.5 для med 17–70 с (розкид у xAI). grok-4.20-non-reasoning на тому ж уроці 4/4 ок за ~2 с.
+- Не перевірено: recheck у браузері для med (нема /praxisdesk), голос.
+- Коміт: «M5: judge rule placed after reject rules; domain nouns; M4 verified on med»

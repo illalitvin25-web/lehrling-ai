@@ -52,5 +52,10 @@
   ],
   "amount_field": "Amount",
   "custom_ticket_start": 9001,
-  "over_limit_outcome": "pending_approval"
+  "over_limit_outcome": "pending_approval",
+  "ticket_noun": "invoice",
+  "ticket_noun_plural": "invoices",
+  "priority_outcomes": [
+    "rejected"
+  ]
 }
