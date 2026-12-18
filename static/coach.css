@@ -549,3 +549,9 @@ article.fail .exp { color: var(--ok); font-weight: 700; }
 .decision button.primary, .proposal button.primary, .asks button.primary { background: var(--human); border-color: var(--human); color: #fff; }
 .decision button.primary { background: var(--agent); border-color: var(--agent); }
 .menu summary.warn { color: var(--bad); border-color: rgba(201, 53, 46, 0.6); }
+
+/* Re-checked exam cases: same colour as their result, dashed frame instead of a long label */
+.tile.rechecked { border-style: dashed; }
+.legend .sw.re { background: transparent; border: 2px dashed var(--muted); }
+.exam-detail:not(:empty)::before { content: "· "; }
+.exam-detail { color: var(--muted); font-size: 15px; }
