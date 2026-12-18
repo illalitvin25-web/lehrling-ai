@@ -137,6 +137,29 @@ def labels_in(cond: str) -> list[str]:
     return out
 
 
+def string_comparisons(cond: str) -> list[tuple[str, str]]:
+    """(label, value) for every text("L") / contains("L", …) compared with a string constant."""
+    try:
+        tree = _parse(cond)
+    except RuleError:
+        return []
+    out = []
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "contains" \
+                and len(node.args) == 2 and all(isinstance(a, ast.Constant) for a in node.args):
+            out.append((str(node.args[0].value), str(node.args[1].value)))
+        if not isinstance(node, ast.Compare):
+            continue
+        sides = [node.left, *node.comparators]
+        calls = [s for s in sides if isinstance(s, ast.Call) and isinstance(s.func, ast.Name)
+                 and s.func.id == "text" and s.args and isinstance(s.args[0], ast.Constant)]
+        consts = [s for s in sides if isinstance(s, ast.Constant) and isinstance(s.value, str)]
+        for c in calls:
+            for k in consts:
+                out.append((str(c.args[0].value), str(k.value)))
+    return out
+
+
 # ---------------------------------------------------------------- evaluation
 
 class _Eval:
