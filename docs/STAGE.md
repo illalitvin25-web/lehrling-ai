@@ -68,9 +68,14 @@ Only the main rule is warmed in the cache. A spare rule is a live Grok call (~3 
 | Everything broke | `Menu ⋯` → **Reset demo** (< 0.1 s) and start again from the lesson. The cache stays, so the second run is fast. |
 | Server is down | In the terminal: `./run.sh`, wait 5 s, Reset demo. |
 
-## Mazed (Percept-1 via LiveKit)
+## Voice on stage: Mazed (Percept-1)
 
-- **Default: off.** The demo runs on Grok voice. The coach shows `voice · Grok`; `/api/health` → `percept: missing`.
-- **Switch on only if** `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET` are in `.env` (never in git or chat) **and** the full check passed before 16:15: health `percept: configured`, Start voice → share the window, "What did you learn?" and "Run request 7004" answered by voice with a real click.
-- **Which window to share:** the agent's browser window with PraxisDesk (right half, `AGENT_WINDOW`), not the coach and not the whole screen.
-- **Switch off on stage:** clear the three `LIVEKIT_*` lines in `.env`, restart the server (`./run.sh`), reload the coach (F5). It is Grok again: `voice · Grok`, no screen picker. Then Menu ⋯ → Reset demo if needed; the Grok cache stays.
+The spoken agent is Mazed. Grok stays the text brain (rules, exam) and the fallback only when LiveKit is not configured.
+
+Before the run, `.env` on the demo Mac (never in git) has `MAZED_API_KEY` plus `LIVEKIT_URL` (`wss://….livekit.cloud`), `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET`. Restart `./run.sh`. The terminal prints `Stage voice: Mazed Percept`. The coach label is **voice · Mazed** before anyone talks. `/api/health` → `percept: configured`.
+
+1. **Start voice.** Allow the microphone. When the browser asks which window to share, pick the agent's PraxisDesk window (right half), not the coach and not the whole screen.
+2. The mic stays open. **SPACE mutes** and unmutes. It is not hold-to-talk.
+3. Say, in English: "What did you learn?" then later "Run request 7003." Percept calls the same tools. Buttons still work if the room drops.
+
+If the label stays **voice · Grok**, the LiveKit lines are empty or the server was not restarted. Do not start the pitch on Grok voice. Filling the three LiveKit lines and restarting switches it. A failed join stays on Mazed and asks for Start voice again. It does not silently switch to Grok.
