@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FinanzDesk — incoming invoices</title>
+  <link rel="stylesheet" href="/static/finanzdesk.css">
+</head>
+<body data-busy="0">
+  <table class="window" role="presentation">
+    <tr>
+      <td class="titlebar">FinanzDesk — Incoming invoices</td>
+    </tr>
+    <tr>
+      <td class="menubar">File&nbsp;&nbsp;Edit&nbsp;&nbsp;View&nbsp;&nbsp;Invoice&nbsp;&nbsp;Help</td>
+    </tr>
+    <tr>
+      <td class="workspace">
+
+        <table class="block" id="open-invoices">
+          <caption>Open invoices</caption>
+          <thead>
+            <tr>
+              <th>Invoice no</th>
+              <th>Supplier</th>
+              <th>Amount</th>
+              <th>Due in days</th>
+            </tr>
+          </thead>
+          <tbody id="open-invoices-body">
+            <tr>
+              <td colspan="4" class="empty">No open invoices</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <table class="block form-block">
+          <caption>Invoice</caption>
+          <tbody>
+            <tr>
+              <td class="field"><label for="invoice-no">Invoice no</label></td>
+              <td class="value"><input id="invoice-no" name="invoice-no" type="text" autocomplete="off"></td>
+            </tr>
+            <tr>
+              <td class="field"><label for="supplier">Supplier</label></td>
+              <td class="value"><input id="supplier" name="supplier" type="text" readonly></td>
+            </tr>
+            <tr>
+              <td class="field"><label for="country">Country</label></td>
+              <td class="value"><input id="country" name="country" type="text" readonly></td>
+            </tr>
+            <tr>
+              <td class="field"><label for="supplier-status">Supplier status</label></td>
+              <td class="value"><input id="supplier-status" name="supplier-status" type="text" readonly></td>
+            </tr>
+            <tr>
+              <td class="field"><label for="uid">UID</label></td>
+              <td class="value"><input id="uid" name="uid" type="text" readonly></td>
+            </tr>
+            <tr>
+              <td class="field"><label for="amount">Amount</label></td>
+              <td class="value"><input id="amount" name="amount" type="text" readonly></td>
+            </tr>
+            <tr>
+              <td class="field"><label for="due-in-days">Due in days</label></td>
+              <td class="value"><input id="due-in-days" name="due-in-days" type="text" readonly></td>
+            </tr>
+            <tr>
+              <td class="field"><label for="category">Category</label></td>
+              <td class="value">
+                <select id="category" name="category">
+                  <option>Office supplies</option>
+                  <option>IT</option>
+                  <option>Consulting</option>
+                  <option>Travel</option>
+                </select>
+              </td>
+            </tr>
+            <tr>
+              <td class="field"><label for="pay-to">Pay to</label></td>
+              <td class="value">
+                <select id="pay-to" name="pay-to">
+                  <option>Account on file</option>
+                  <option>New account from invoice</option>
+                </select>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+
+        <p id="invoice-status" class="status" role="status"></p>
+        <p id="uid-status" class="status" role="status"></p>
+
+        <table class="block actions" role="presentation">
+          <tr>
+            <td><button type="button" id="check-uid">Check UID</button></td>
+            <td><button type="button" id="book">Book</button></td>
+            <td><button type="button" id="send-approval">Send to approval</button></td>
+            <td><button type="button" id="reject">Reject</button></td>
+          </tr>
+        </table>
+
+        <table class="block" id="journal">
+          <caption>Journal</caption>
+          <thead>
+            <tr>
+              <th>Time</th>
+              <th>Invoice no</th>
+              <th>Supplier</th>
+              <th>Amount</th>
+              <th>Action</th>
+              <th>Who</th>
+              <th>Undo</th>
+            </tr>
+          </thead>
+          <tbody id="journal-body">
+            <tr>
+              <td colspan="7" class="empty">No journal entries</td>
+            </tr>
+          </tbody>
+        </table>
+
+      </td>
+    </tr>
+    <tr>
+      <td class="statusbar" id="app-status">Ready</td>
+    </tr>
+  </table>
+  <script src="/static/finanzdesk.js"></script>
+</body>
+</html>
