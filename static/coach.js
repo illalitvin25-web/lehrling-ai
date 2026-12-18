@@ -34,7 +34,7 @@
   function healthClass(key, value) {
     var perceptUp = key === "percept" && (value === "ready" || value === "configured");
     if (okHealth(value) || perceptUp) return " ok";
-    if (value === "untested" || value === "missing" || value == null || value === "") return " untested";
+    if (value === "untested" || value === "missing" || value === "closed" || value == null || value === "") return " untested";
     return "";
   }
 
@@ -110,20 +110,25 @@
     var trust = state.trust || {};
     var code = levelCode(trust.level);
     document.querySelectorAll("#levels [data-level]").forEach(function (node) {
-      node.classList.toggle("on", node.getAttribute("data-level") === code);
+      var own = node.getAttribute("data-level");
+      node.classList.toggle("on", own === code);
+      node.classList.toggle("reached", own < code);
     });
     var streak = trust.streak || 0;
     var need = trust.meister_after || 5;
     var marks = "";
     for (var i = 0; i < need; i++) marks += i < streak ? "●" : "○";
-    document.getElementById("segments").textContent = marks;
+    var meister = trust.level === "Meister";
+    document.getElementById("segments").textContent = trust.level === "Geselle" ? marks : "";
+    document.getElementById("streak-text").textContent = meister ? "Meister: works without asking within its limit."
+      : trust.level === "Geselle" ? Math.min(streak, need) + " of " + need + " approvals in a row toward Meister"
+      : "Pass the full exam to become Geselle.";
     var limit = trust.limit_eur;
-    document.getElementById("limit").textContent = limit ? "Limit " + limit : "No money limit";
+    document.getElementById("limit").textContent = limit ? "limit €" + limit : "";
     var exam = state.exam || {};
     if (exam.total) document.getElementById("exam-score").textContent = (exam.passed || 0) + "/" + exam.total;
-    var levels = document.getElementById("levels");
-    levels.classList.toggle("clearance", trust.level === "Geselle" || trust.level === "Meister");
     conversation = state.conversation || {};
+    renderNext(state);
     var lesson = state.lesson || {};
     setThinking(learnWait || (conversation.mode === "lesson" && lesson.active === false));
     var answering = conversation.mode === "answering";
@@ -132,6 +137,46 @@
     renderWork(state);
   }
 
+  // One plain sentence on what to do now, and the step it belongs to.
+  function renderNext(state) {
+    var conv = state.conversation || {};
+    var mode = conv.mode || "idle";
+    var level = (state.trust || {}).level || "Lehrling";
+    var rules = (state.skill || {}).rules || 0;
+    var exam = state.exam || {};
+    var step = "lesson";
+    var text = "Start a lesson, then work a few requests in PraxisDesk and say why.";
+    if (mode === "lesson") {
+      text = "Lesson running: work a request in PraxisDesk and say why. Then press Stop and learn.";
+    } else if (mode === "answering") {
+      step = "learned"; text = "Lehrling has a question about your lesson. Answer it in step 2.";
+    } else if (mode === "teaching") {
+      step = exam.failed && exam.failed.length ? "exam" : "work";
+      text = "Lehrling got a case wrong or has not seen it before. Explain what to do.";
+    } else if (mode === "confirming_rule") {
+      step = "rule"; text = "Check which decisions your rule changes, then accept or reject it.";
+    } else if (mode === "deciding" || state.pending) {
+      step = "work"; text = "Lehrling is waiting for your approval before it clicks.";
+    } else if (exam.running) {
+      step = "exam"; text = "Exam running in the sandbox.";
+    } else if (level === "Lehrling" && rules > 0) {
+      step = "exam"; text = "Lehrling knows " + rules + (rules === 1 ? " rule" : " rules") + ". Start the exam.";
+    } else if (level !== "Lehrling") {
+      step = "work"; text = "Hand Lehrling a real request, or add a practice rule first.";
+    }
+    var box = document.getElementById("next-step");
+    box.innerHTML = "<b>Next</b> ";
+    box.appendChild(document.createTextNode(text));
+    document.querySelectorAll("[data-step]").forEach(function (node) {
+      node.classList.toggle("current", node.getAttribute("data-step") === step);
+    });
+  }
+
+  var HEALTH_NAMES = {
+    grok_text: "Grok", grok_voice: "Grok voice", stt: "Speech in", tts: "Speech out",
+    executor_window: "Agent window", db: "Database", percept: "Percept"
+  };
+
   function okHealth(value) {
     return value === "ok" || value === "open";
   }
@@ -139,13 +184,21 @@
   function renderHealth(health) {
     var box = document.getElementById("health");
     box.innerHTML = "";
+    var down = 0;
     ["grok_text", "grok_voice", "stt", "tts", "executor_window", "db", "percept"].forEach(function (key) {
       var dot = document.createElement("span");
       var value = health[key];
       dot.className = "dot" + healthClass(key, value);
       dot.title = key + ": " + health[key];
+      dot.textContent = HEALTH_NAMES[key] || key;
+      if (!/\bok\b|untested/.test(dot.className)) down += 1;
       box.appendChild(dot);
     });
+    var summary = document.querySelector("details.menu summary");
+    if (summary) {
+      summary.textContent = down ? "Menu · " + down + " down" : "Menu";
+      summary.classList.toggle("warn", down > 0);
+    }
   }
 
   function renderSkill(skill) {
@@ -340,7 +393,7 @@
     if (pending) {
       decision.hidden = false;
       var because = pending.because_text || (pending.because || []).join(", ");
-      document.getElementById("decision-text").textContent = "I will: " + pending.action + " · because " + because;
+      document.getElementById("decision-text").textContent = "I will " + pending.action + (because ? ", because " + because : "") + ". Should I go ahead?";
     } else {
       decision.hidden = true;
     }

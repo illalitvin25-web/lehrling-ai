@@ -3,150 +3,199 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Lehrling</title>
+  <title>Lehrling · Coach</title>
   <link rel="stylesheet" href="/static/coach.css">
 </head>
 <body>
   <header class="top">
-    <div>
+    <div class="who">
       <p class="brand">Lehrling</p>
-      <p class="slogan">Show it once. It passes an exam. Then it works for you.</p>
+      <p class="role" id="role-card">Loading role…</p>
     </div>
-    <p class="role" id="role-card">Loading role…</p>
-    <div class="levels" id="levels" aria-label="Trust level">
-      <span data-level="L1">L1 Lehrling</span>
-      <span data-level="L2">L2 Geselle</span>
-      <span data-level="L3">L3 Meister</span>
-      <span class="segments" id="segments"></span>
+
+    <div class="trust">
+      <ol class="levels" id="levels" aria-label="Trust level">
+        <li data-level="L1"><b>Lehrling</b><span>learns from you</span></li>
+        <li data-level="L2"><b>Geselle</b><span>passed the exam, asks first</span></li>
+        <li data-level="L3"><b>Meister</b><span>earned by approvals in a row</span></li>
+      </ol>
+      <p class="streak"><span id="segments" aria-hidden="true"></span> <span id="streak-text"></span> <span class="limit" id="limit"></span></p>
     </div>
-    <p class="limit" id="limit"></p>
-    <div class="health" id="health" title="Health"></div>
+
     <details class="menu">
-      <summary aria-label="Menu">Menu ⋯</summary>
-      <button type="button" data-tool-reset="demo">Reset demo</button>
-      <button type="button" data-tool-reset="cache">Reset cache</button>
-      <button type="button" id="open-logs">Logs</button>
+      <summary>Menu</summary>
+      <div class="menu-body">
+        <button type="button" data-tool-reset="demo">Reset demo</button>
+        <button type="button" data-tool-reset="cache">Reset cache</button>
+        <button type="button" id="open-logs">Logs (L)</button>
+        <p class="menu-label">System</p>
+        <div class="health" id="health" title="Health"></div>
+      </div>
     </details>
+
+    <p class="next" id="next-step" aria-live="polite">Loading…</p>
   </header>
 
-  <section class="voice panel">
-    <h2>Voice</h2>
-    <p data-voice="provider">voice · Grok</p>
-    <button type="button" data-voice="start">Start voice</button>
-    <button type="button" class="ptt" data-voice="ptt">Hold to talk</button>
-    <button type="button" data-voice="screen" hidden>Share screen</button>
-    <p class="hint" data-voice="hint">hold SPACE</p>
-    <p data-voice="status">ready</p>
-    <video data-voice="preview" autoplay muted playsinline hidden></video>
-    <p class="fallback" id="fallback-mark" hidden>fallback</p>
-    <pre data-voice="log" class="lines"></pre>
-  </section>
+  <main class="steps">
+    <section class="panel" data-step="lesson">
+      <header class="step-head">
+        <h2><span class="n">1</span> Lesson</h2>
+        <p>Work a few requests in PraxisDesk and say out loud why. Lehrling watches every click and every reason.</p>
+      </header>
+      <div class="actions">
+        <button type="button" class="primary" data-tool="start_lesson">Start lesson</button>
+        <button type="button" data-tool="stop_and_learn">Stop and learn</button>
+      </div>
+      <p class="thinking" id="thinking" hidden><span></span><span></span><span></span>Thinking with Grok…</p>
+      <ol id="lesson-feed" class="feed"></ol>
+    </section>
 
-  <section class="panel">
-    <h2>1 · Lesson</h2>
-    <button type="button" data-tool="start_lesson">Start lesson</button>
-    <button type="button" data-tool="stop_and_learn">Stop &amp; Learn</button>
-    <p class="thinking" id="thinking" hidden><span></span><span></span><span></span>Thinking with Grok…</p>
-    <ol id="lesson-feed" class="feed"></ol>
-  </section>
+    <section class="panel" data-step="learned">
+      <header class="step-head">
+        <h2><span class="n">2</span> What it learned</h2>
+        <p>The rules Grok drew from your lesson, with the condition it checks and where each rule came from.</p>
+      </header>
+      <div id="questions" class="asks" hidden>
+        <h3>Lehrling asks</h3>
+        <ul id="question-list"></ul>
+        <form id="answer-form" class="inline-form" hidden>
+          <label for="answer-text">Your answer</label>
+          <div class="row"><input id="answer-text" type="text" autocomplete="off"><button type="submit" class="primary">Answer</button></div>
+        </form>
+      </div>
+      <div id="rules" class="rules"></div>
+    </section>
 
-  <section class="panel">
-    <h2>2 · What it learned</h2>
-    <div id="rules"></div>
-    <div id="questions" class="asks" hidden>
-      <h3>Lehrling asks</h3>
-      <ul id="question-list"></ul>
-      <form id="answer-form" hidden>
-        <label>Your answer <input id="answer-text" type="text"></label>
-        <button type="submit">Answer</button>
-      </form>
-    </div>
-  </section>
+    <section class="panel" data-step="exam">
+      <header class="step-head">
+        <h2><span class="n">3</span> Exam</h2>
+        <p>Twelve past requests in a sandbox. Only a full pass lets Lehrling touch real requests.</p>
+      </header>
+      <div class="exam-bar">
+        <button type="button" class="primary" data-tool="start_exam">Start exam</button>
+        <p class="score"><span id="exam-score">0/12</span> passed</p>
+      </div>
+      <div class="tiles" id="exam-tiles"></div>
+      <p class="legend"><i class="sw pass"></i>passed <i class="sw fail"></i>failed</p>
+      <article class="fail" id="exam-fail" hidden></article>
+      <article class="asks" id="exam-teach" hidden>
+        <p id="exam-teach-question"></p>
+        <label for="exam-teach-text">Your explanation</label>
+        <div class="row"><input id="exam-teach-text" type="text" autocomplete="off"><button type="button" class="primary" id="exam-teach-send">Teach</button></div>
+      </article>
+    </section>
 
-  <section class="panel">
-    <h2>3 · Exam</h2>
-    <button type="button" data-tool="start_exam">Start exam</button>
-    <p class="score" id="exam-score">0/12</p>
-    <div class="tiles" id="exam-tiles"></div>
-    <article class="fail" id="exam-fail" hidden></article>
-    <article class="asks" id="exam-teach" hidden>
-      <p id="exam-teach-question"></p>
-      <label>Your explanation <input id="exam-teach-text" type="text"></label>
-      <button type="button" id="exam-teach-send">Teach</button>
-    </article>
-  </section>
+    <section class="panel" id="judge-step" data-step="rule">
+      <header class="step-head">
+        <h2><span class="n">4</span> Add a practice rule</h2>
+        <p>Say a rule in plain words. Before you accept it, you see which exam decisions it would change.</p>
+      </header>
+      <p class="fields-label">Fields the rule can use</p>
+      <p class="fields" id="rule-fields">Patient, Age, Medication, Medication class, Controlled substance, Days since last visit, Other medications, Dose, Requested by</p>
+      <p class="fields-label">For example</p>
+      <ul class="examples">
+        <li>Patients over 75 always go to the doctor</li>
+        <li>Patients under 40 need an appointment for every refill</li>
+      </ul>
+      <label for="rule-text">Rule</label>
+      <div class="row"><input id="rule-text" type="text" autocomplete="off"><button type="button" class="primary" id="send-rule">Propose rule</button></div>
+      <article class="proposal" id="proposal" hidden>
+        <h3>Your rule changes</h3>
+        <p id="proposal-rule"></p>
+        <p class="proposal-ask" id="proposal-ask">Should I adopt it?</p>
+        <ul id="proposal-changes"></ul>
+        <div class="actions">
+          <button type="button" class="primary" id="accept-rule">Accept</button>
+          <button type="button" id="reject-rule">Reject</button>
+        </div>
+      </article>
+    </section>
 
-  <aside class="live panel" id="live-panel">
-    <button type="button" class="live-toggle" id="live-toggle">Agent · live</button>
-    <ol id="live-feed" class="feed"></ol>
+    <section class="panel" id="live-step" data-step="work">
+      <header class="step-head">
+        <h2><span class="n">5</span> Real work</h2>
+        <p>Open refill requests. Pick one and Lehrling works it in PraxisDesk.</p>
+      </header>
+      <p class="lock" id="lock-note" hidden>Locked until Lehrling passes the exam.</p>
+      <article class="decision" id="decision" hidden>
+        <p id="decision-text"></p>
+        <div class="actions">
+          <button type="button" class="primary" id="approve-decision">Approve</button>
+          <button type="button" id="reject-decision">Reject</button>
+        </div>
+      </article>
+      <article class="asks" id="unknown" hidden>
+        <p id="unknown-text"></p>
+        <label for="teach-text">Your answer</label>
+        <div class="row"><input id="teach-text" type="text" autocomplete="off"><button type="button" class="primary" id="teach-send">Teach</button></div>
+      </article>
+      <div id="live-tickets" class="tickets"></div>
+      <details class="own">
+        <summary>Try your own case</summary>
+        <form id="own-case">
+          <label>Request no <input name="base" id="own-base" required></label>
+          <label>Age <input name="Age" inputmode="numeric"></label>
+          <label>Days since last visit <input name="Days since last visit" inputmode="numeric"></label>
+          <label>Other medications <input name="Other medications"></label>
+          <label>Dose
+            <select name="Dose"><option>Same dose</option><option>Dose change</option></select>
+          </label>
+          <label>Requested by
+            <select name="Requested by"><option>Patient</option><option>Third party</option></select>
+          </label>
+          <button type="submit" class="primary">Run own case</button>
+        </form>
+      </details>
+    </section>
+
+    <section class="panel" data-step="journal">
+      <header class="step-head">
+        <h2><span class="n">6</span> Journal</h2>
+        <p>Everything Lehrling did for real. Any entry can be undone.</p>
+      </header>
+      <ol id="journal" class="feed journal"></ol>
+    </section>
+  </main>
+
+  <aside class="side">
+    <section class="voice panel">
+      <div class="voice-head">
+        <h2>Voice</h2>
+        <p data-voice="provider">voice · Grok</p>
+      </div>
+      <div class="voice-controls">
+        <button type="button" class="ptt" data-voice="ptt">Hold to talk</button>
+        <div>
+          <button type="button" data-voice="start">Start voice</button>
+          <button type="button" data-voice="screen" hidden>Share screen</button>
+          <p class="hint" data-voice="hint">hold SPACE</p>
+        </div>
+      </div>
+      <p class="status" data-voice="status">ready</p>
+      <video data-voice="preview" autoplay muted playsinline hidden></video>
+      <p class="fallback" id="fallback-mark" hidden>Backup voice (browser speech)</p>
+      <pre data-voice="log" class="lines"></pre>
+    </section>
+
+    <section class="live panel" id="live-panel">
+      <button type="button" class="live-toggle" id="live-toggle">What Lehrling is doing</button>
+      <ol id="live-feed" class="feed"></ol>
+    </section>
   </aside>
-
-  <section class="panel" id="judge-step">
-    <h2>4 · Judge rule</h2>
-    <p>Fields you can use:</p>
-    <p class="fields" id="rule-fields">Patient, Age, Medication, Medication class, Controlled substance, Days since last visit, Other medications, Dose, Requested by</p>
-    <ul class="examples">
-      <li>Patients over 75 always go to the doctor</li>
-      <li>Patients under 40 need an appointment for every refill</li>
-    </ul>
-    <label>Rule <input id="rule-text" type="text"></label>
-    <button type="button" id="send-rule">Propose rule</button>
-    <article class="proposal" id="proposal" hidden>
-      <h3>Your rule changes</h3>
-      <p id="proposal-rule"></p>
-      <p class="proposal-ask" id="proposal-ask">Should I adopt it?</p>
-      <ul id="proposal-changes"></ul>
-      <button type="button" id="accept-rule">Accept</button>
-      <button type="button" id="reject-rule">Reject</button>
-    </article>
-  </section>
-
-  <section class="panel" id="live-step">
-    <h2>5 · Real work</h2>
-    <p class="lock" id="lock-note" hidden>Locked: Lehrling has not passed the exam.</p>
-    <div id="live-tickets"></div>
-    <form id="own-case">
-      <h3>Your own case</h3>
-      <label>Request no <input name="base" id="own-base" required></label>
-      <label>Age <input name="Age"></label>
-      <label>Days since last visit <input name="Days since last visit"></label>
-      <label>Other medications <input name="Other medications"></label>
-      <label>Dose
-        <select name="Dose"><option>Same dose</option><option>Dose change</option></select>
-      </label>
-      <label>Requested by
-        <select name="Requested by"><option>Patient</option><option>Third party</option></select>
-      </label>
-      <button type="submit">Run own case</button>
-    </form>
-    <article class="decision" id="decision" hidden>
-      <p id="decision-text"></p>
-      <button type="button" id="approve-decision">Approve</button>
-      <button type="button" id="reject-decision">Reject</button>
-    </article>
-    <article class="asks" id="unknown" hidden>
-      <p id="unknown-text"></p>
-      <label>Your answer <input id="teach-text" type="text"></label>
-      <button type="button" id="teach-send">Teach</button>
-    </article>
-  </section>
-
-  <section class="panel">
-    <h2>6 · Journal</h2>
-    <ol id="journal" class="feed"></ol>
-  </section>
 
   <section class="logs panel" id="logs-panel" hidden>
     <h2>Logs</h2>
-    <label>Component <input id="log-component" type="text"></label>
-    <label>Level
-      <select id="log-level">
-        <option value="">all</option>
-        <option>INFO</option>
-        <option>WARN</option>
-        <option>ERROR</option>
-      </select>
-    </label>
+    <div class="row">
+      <label>Component <input id="log-component" type="text"></label>
+      <label>Level
+        <select id="log-level">
+          <option value="">all</option>
+          <option>INFO</option>
+          <option>WARN</option>
+          <option>ERROR</option>
+        </select>
+      </label>
+    </div>
     <ol id="log-lines" class="feed"></ol>
   </section>
 
