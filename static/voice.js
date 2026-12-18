@@ -154,6 +154,20 @@
     }
   }
 
+  function askForAgentWindow() {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) return Promise.resolve(null);
+    const plain = { video: { frameRate: 15, width: 1280, height: 720 }, audio: false };
+    const windowsOnly = {
+      video: { displaySurface: "window", frameRate: 15, width: 1280, height: 720 },
+      audio: false,
+      selfBrowserSurface: "exclude",
+      monitorTypeSurfaces: "exclude",
+    };
+    return navigator.mediaDevices.getDisplayMedia(windowsOnly).catch(function () {
+      return navigator.mediaDevices.getDisplayMedia(plain);
+    }).catch(function () { return null; });
+  }
+
   async function startPercept() {
     if (viaPercept) return true;
     if (joining) return false;
@@ -168,12 +182,7 @@
         audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true },
         video: false,
       });
-      const screenPromise = navigator.mediaDevices.getDisplayMedia
-        ? navigator.mediaDevices.getDisplayMedia({
-            video: { frameRate: 15, width: 1280, height: 720 },
-            audio: false,
-          }).catch(function () { return null; })
-        : Promise.resolve(null);
+      const screenPromise = askForAgentWindow();
       micStream = await micPromise;
       screenStream = await screenPromise;
       const res = await fetch("/api/voice/livekit_token");
