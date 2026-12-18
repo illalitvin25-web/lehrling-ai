@@ -136,6 +136,29 @@ def lesson_add(event: dict) -> bool:
     return True
 
 
+# ---------------------------------------------------------------- names tools.py / executor.py call (Dev B)
+
+def start_lesson() -> None:
+    lesson_start()
+
+
+def add_comment(text: str) -> bool:
+    return lesson_add({"op": "say", "text": str(text), "source": "chip"})
+
+
+def add_lesson_event(event: dict) -> bool:
+    return lesson_add(event)
+
+
+def ticket_inputs(ticket: str) -> dict | None:
+    from app import domain
+    return domain.ticket_inputs(ticket)
+
+
+def get_skill() -> dict | None:
+    return load_skill()
+
+
 # ---------------------------------------------------------------- reset
 
 def reset() -> None:

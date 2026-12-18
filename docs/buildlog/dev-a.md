@@ -43,3 +43,9 @@
 - **Не перевірено:** повний екзамен у браузері — чекає executor.run від Dev B.
 - Спостереження: 3003 (2900 €) на рівні Geselle до правила судді теж піде на погодження через ліміт 500 €; у сценарії M11 3003 запускається тільки після правила судді, тож демо це не ламає.
 - Коміт: «M7: policy; M8: exam, recheck, golden overrides»
+
+## 13:30 — Стики з кодом Dev B (b/dev-b, ще не в main)
+- Зроблено: прочитав executor.py і tools.py з b/dev-b і підігнав свій бік (так швидше, ніж міняти їхній код): policy.check повертає ключі executor (`allow`, `needs_confirm`, `redirect`, `reason`), понад ліміт → `allow: False` + `redirect: "Send to approval"`, режим береться з `policy.mode_var` (exam ставить "sandbox", бо executor не передає mode), подію "policy" емітить executor (у policy лише журнал); exam викликає `executor.run(inputs, "sandbox", step_ms, False)` без `case`, оцінює `commit.state`, рішення для плиток рахує тим самим rules.decide на повернутому знімку; `exam.done` (asyncio.Event) для tools._wait_exam; аліаси `store.start_lesson / add_comment / add_lesson_event / ticket_inputs / get_skill`, `db.undo_last()`; health бачить `executor.window_status()` і `voice_relay.health_voice()`; learner більше не озвучує stop_and_learn (tools.py вже емітить "rule" speak=True), answer/teach — подія без speak. contracts/README.md оновлено під фактичний інтерфейс.
+- Перевірка: policy з новими ключами (Lehrling live → allow False; sandbox через mode_var → allow; Geselle 2900 Book → redirect Send to approval; pending_approval 9000 → allow + confirm); аліаси є; ticket_inputs 3004; recheck 12/12 → Geselle.
+- Знайшов би без цього: (1) повний екзамен на рівні Lehrling блокувався б policy (mode не передається → live); (2) `_policy_view` не бачив `allowed` → реальна робота без жодного обмеження; (3) TypeError через `case=` у executor.run; (4) усі кейси екзамену з action=None (нема `record`).
+- Коміт: «M7/M8: fit policy, exam, store to Dev B executor and tools»

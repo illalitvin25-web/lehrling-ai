@@ -135,3 +135,17 @@ def reset(mode: str | None = None) -> None:
             _db().execute("DELETE FROM records")
             _db().execute("DELETE FROM log")
     log.info("store", "db.reset", f"reset {mode or 'all'}")
+
+
+def undo_last(actor: str = "agent", mode: str = "live") -> dict:
+    """undo_last tool: revert the latest agent action in live mode (trust.on_undo is called by tools.py)."""
+    from app import events
+
+    entry = last_log(actor, mode)
+    if entry is None:
+        log.info("store", "db.undo_last.empty", "nothing to undo")
+        return {"ok": False, "reason": "nothing to undo"}
+    result = undo(entry["id"])
+    ticket = entry["detail"].get("invoice_no") or entry["detail"].get("order_no") or ""
+    events.emit("result", f"Undone: {entry['action']} {ticket}".strip(), component="store")
+    return {k: v for k, v in result.items() if k != "entry"}

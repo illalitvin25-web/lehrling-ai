@@ -14,6 +14,7 @@ from app.logs import log, new_id, run_context
 _lock = asyncio.Lock()
 _idle = asyncio.Event()
 _idle.set()
+done = _idle  # tools.py (Dev B) waits on exam.done
 _task: asyncio.Task | None = None
 _current: dict = {}
 
@@ -80,19 +81,27 @@ def _tile(res: dict) -> str:
 
 async def _run_live(case: dict, expected: dict, step_ms: int, run_id: str) -> dict:
     """One case in the agent window, sandbox mode."""
+    from app import policy
+
     dom = domain.get()
     started = time.perf_counter()
+    token = policy.mode_var.set("sandbox")
     try:
-        r = await _executor().run(case["inputs"], mode="sandbox", step_ms=step_ms, stop_before_terminal=False,
-                                  case=case["id"])
+        r = await _executor().run(case["inputs"], "sandbox", step_ms, False)
     except Exception as e:
         log.error("exam", "exam.case_error", f"{case['id']}: executor failed: {e}", exc=e, case=case["id"])
         r = {"status": "error", "say": str(e)}
-    decision = r.get("decision") or {}
-    actual = _actual_from_record(r.get("record"), dom)
+    finally:
+        policy.mode_var.reset(token)
+    record = r.get("record") or (r.get("commit") or {}).get("state")
+    actual = _actual_from_record(record, dom)
+    decision = r.get("decision")
+    if not decision and r.get("snapshot"):  # for the tile and the coach: same engine, same snapshot
+        decision = rules.decide(store.load_skill() or {}, r["snapshot"], dom, mode="sandbox", quiet=True)
+    decision = decision or {}
     return {
         "id": case["id"], "pass": rules.score(expected, actual), "expected": expected, "actual": actual,
-        "did": r.get("did") or [], "applied": decision.get("applied", []), "terminal_rule": decision.get("terminal_rule"),
+        "did": r.get("did") or decision.get("actions", []), "applied": r.get("applied") or decision.get("applied", []), "terminal_rule": decision.get("terminal_rule"),
         "explanation": decision.get("explanation", []), "snapshot": r.get("snapshot") or {"fields": {}, "status": []},
         "status": r.get("status"), "rechecked": False, "why": case.get("why"),
         "duration_ms": int((time.perf_counter() - started) * 1000),

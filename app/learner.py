@@ -306,7 +306,6 @@ async def learn() -> dict:
         store.set_mode("answering", question=skill["questions"][0])
     else:
         store.set_mode("idle")
-    events.emit("rule", say, speak=True, component="learner")
     return {"ok": True, "say": say, "skill": skill, "questions": skill["questions"], "self_check": problems}
 
 
@@ -355,7 +354,7 @@ async def answer(text: str) -> dict:
         store.set_mode("answering", question=skill["questions"][0])
     else:
         store.set_mode("idle")
-    events.emit("rule", say, speak=True, component="learner")
+    events.emit("rule", say, component="learner")
     return {"ok": True, "say": say, "skill": skill, "questions": skill["questions"]}
 
 
@@ -440,7 +439,7 @@ async def teach(text: str, case: str | None = None) -> dict:
              new_rule=rule, self_check_problems=problems)
     say = f"Understood. New rule: {rule['description'].rstrip('.')}." if rule else "Understood, I updated my rules."
     store.set_mode("idle")
-    events.emit("rule", say, speak=True, component="learner", case=ctx["id"])
+    events.emit("rule", say, component="learner", case=ctx["id"])
     recheck = None
     if ctx["kind"] == "exam":  # M8: re-check instead of a full exam; the failed case runs live again
         from app import exam

@@ -75,6 +75,8 @@ store.load_skill() -> dict | None ; store.save_skill(skill) -> None
 store.lesson_start() ; store.lesson_stop() ; store.lesson_status() -> {"active", "events"}
 store.lesson_add(event: dict) -> bool    # 6.2 event; for STT/add_comment: {"op": "say", "text": …, "source": "stt|webspeech|chip"}
 store.load_trace() -> list
+# names tools.py / executor.py call: store.start_lesson(), store.add_comment(text), store.add_lesson_event(event),
+# store.ticket_inputs(ticket), store.get_skill(); db.undo_last(); exam.done (asyncio.Event, set when idle)
 ```
 
 ### app.rules
@@ -94,13 +96,13 @@ rules.decide(skill: dict, snapshot: dict, domain: dict, mode: str) -> dict
 
 ### app.policy (M7) — executor calls it before the terminal click
 ```python
-policy.check(level: str, terminal: str, snapshot: dict, mode: str = "live", record: bool = True) -> dict
-# -> {"allowed": bool, "needs_confirm": bool, "terminal": "<button to press, may be redirected>",
-#     "blocked_reason": str | None, "say": str, "limit_eur": int, "level": str, "mode": str}
-# A block or a redirect is already written to the journal and emitted ("policy", speak=True) inside — don't repeat it.
+policy.check(level: str, terminal: str, snapshot: dict, mode: str | None = None, record: bool = True) -> dict
+# -> {"allow": bool, "needs_confirm": bool, "redirect": "<button to press instead>" | None, "reason": str,
+#     "terminal", "limit_eur", "level", "mode"}
+# mode None → policy.mode_var (exam.py sets "sandbox" around executor.run) → "live". sandbox: always allow.
+# Lehrling live: allow False. Geselle: allow + needs_confirm. Book above the limit: allow False + redirect "Send to approval".
 # Limit only for domain.spending_actions (booked); pending_approval / rejected are never blocked by it.
-# sandbox: always allowed, no confirm. Lehrling live: not allowed. Geselle: allowed + needs_confirm;
-# Book above GESELLE_LIMIT_EUR → terminal redirected to "Send to approval". Meister: autonomous, limit ×5.
+# A block / redirect is written to the journal here; the executor emits the "policy" event (no second emit here).
 ```
 
 ### app.trust (M8)
@@ -157,14 +159,12 @@ await grok.transcribe(wav_bytes: bytes) -> str
 await grok.tts(text: str) -> bytes
 await grok.health_text() / health_stt() / health_tts() -> "ok" | "error: …"   # /api/health, cached 60 s inside
 
-# app/executor.py
-await executor.start() ; await executor.shutdown() ; executor.is_open() -> bool
-await executor.run(inputs: dict, mode: str, step_ms: int, stop_before_terminal: bool, case: str | None = None) -> dict
-# -> {"run_id", "status": "done|pending|uncertain|blocked|error",
-#     "decision": <rules.decide result>, "snapshot": {"fields", "status"},
-#     "did": [{"op": "click", "name": "Check UID"}, …],          # what was really clicked
-#     "record": <commit state from the /commit response> | None,  # {"invoice_no", "action", "uid_checked", …}
-#     "say": str}
+# app/executor.py (as built in b/dev-b)
+await executor.start() ; await executor.shutdown() ; executor.window_status() -> "open" | "closed"
+await executor.run(inputs: dict, mode: str, step_ms: int, stop_before_terminal: bool) -> dict
+# -> {"run_id", "status": "done|pending_confirm|uncertain|blocked", "terminal", "action", "applied", "explanation",
+#     "snapshot": {"fields", "status"}, "commit": <POST /commit response: {"ok", "record_id", "log_id", "state"}>, "say"?}
+# exam.py grades commit.state (action, uid_checked).
 await executor.confirm(run_id: str, approve: bool) -> dict   # same shape
 
 # app/tools.py and app/voice_relay.py

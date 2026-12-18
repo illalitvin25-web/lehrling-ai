@@ -375,11 +375,16 @@ async def health():
         _cached_check("grok_text", _optional("grok", "health_text")),
         _cached_check("stt", _optional("grok", "health_stt")),
         _cached_check("tts", _optional("grok", "health_tts")),
-        _cached_check("grok_voice", _async_wrap(_optional("voice_relay", "health"))),
+        _cached_check("grok_voice", _async_wrap(_optional("voice_relay", "health")
+                                                 or _optional("voice_relay", "health_voice"))),
     )
     is_open = _optional("executor", "is_open")
+    window_status = _optional("executor", "window_status")
     try:
-        executor_window = "open" if (is_open and is_open()) else "closed"
+        if window_status:
+            executor_window = str(window_status())
+        else:
+            executor_window = "open" if (is_open and is_open()) else "closed"
     except Exception as e:
         executor_window = f"error: {e}"
     try:
