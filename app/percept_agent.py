@@ -39,13 +39,32 @@ def missing() -> list[str]:
     return absent
 
 
+def _gone() -> bool:
+    """Percept left the room or its session ended (the plugin closes the connection)."""
+    conn = getattr(_session, "_conn", None)
+    return bool(getattr(conn, "closed", False))
+
+
 def percept_status() -> str:
     """ready when Percept is in the room, configured when credentials exist, else missing."""
     if missing():
         return "missing"
-    if _session is not None:
+    if _session is not None and not _gone():
         return "ready"
     return "configured"
+
+
+async def _drop_dead_session() -> None:
+    """Forget a session whose Percept has left, so the next Start voice starts a fresh one."""
+    global _room, _session, _speak_task
+    if _speak_task is not None:
+        _speak_task.cancel()
+    room, _room, _session, _speak_task = _room, None, None, None
+    if room is not None:
+        try:
+            await room.disconnect()
+        except Exception:
+            pass
 
 
 def _voice() -> str:
@@ -269,6 +288,14 @@ async def ensure_session() -> None:
     if absent:
         raise PerceptNotConfigured("missing " + ", ".join(absent))
     async with _lock:
+        if _session is not None and _gone():
+            try:
+                from app.logs import log
+
+                log.warn("voice", "percept.session.gone", "Percept left the room; starting a new session")
+            except ImportError:
+                pass
+            await _drop_dead_session()
         if _session is not None:
             return
         try:
