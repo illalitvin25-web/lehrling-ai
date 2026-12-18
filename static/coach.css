@@ -21,7 +21,7 @@ html, body {
   line-height: 1.35;
 }
 
-body { padding: 12px; padding-bottom: 220px; }
+body { padding: 12px; }
 
 .top, .panel {
   background: var(--surface);
@@ -76,7 +76,7 @@ h2 { margin: 0 0 8px; font-size: 18px; }
 .tile.fail { background: #3a1719; color: var(--bad); }
 .fail { margin-top: 8px; border-left: 3px solid var(--bad); padding-left: 8px; }
 
-.live { position: fixed; left: 12px; right: 12px; bottom: 8px; max-height: 42vh; overflow: auto; }
+.live { position: static; max-height: none; overflow: auto; }
 .live-toggle { width: 100%; text-align: left; }
 .kind-rule { color: var(--accent); }
 .kind-decision { font-weight: 700; }
@@ -103,7 +103,8 @@ h2 { margin: 0 0 8px; font-size: 18px; }
 @media (min-width: 980px) {
   body { display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 10px; padding-bottom: 12px; }
   .top, .logs { grid-column: 1 / -1; }
-  .live { position: static; max-height: none; grid-column: 2; grid-row: 2 / span 4; }
+  body > .panel:not(.live):not(.logs) { grid-column: 1; }
+  .live { position: sticky; top: 12px; max-height: calc(100vh - 24px); grid-column: 2; grid-row: 2 / span 8; align-self: start; }
 }
 
 @media (max-width: 760px) {
