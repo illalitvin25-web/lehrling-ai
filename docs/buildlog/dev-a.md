@@ -102,3 +102,36 @@
   - живі: 7001 → «I've never seen Medication class 'Opioid painkiller' before…»; 7002 → Reject за R3; 7003 → Send to doctor за J1; 7004 → Approve (approve → рядок у журналі); teach 7001 «Controlled substances always go to the doctor» → R4 → Send to doctor.
 - Виправлено: фраза пояснення за замовчуванням («nothing special applies, so …» замість «no rule decided»), з `why` C9 прибрано «(hole: not in the lesson)» — його агент казав уголос.
 - Коміт: «M8: med end-to-end in the browser; spoken wording»
+
+## 14:30 — КТ 15:15: сцена кнопками коуча (DOMAIN=med, теплий кеш)
+Reset demo → /coach (вбудований браузер, 1024 px) + окно агента (Playwright, AGENT_WINDOW) → урок у /praxisdesk (окрема вкладка) → далі кнопки коуча.
+
+| крок | результат | час |
+|---|---|---|
+| Reset demo (Menu) | «Demo reset. I'm a Lehrling again.», L1 | <1 с |
+| Start lesson → урок 5001–5003 з фразами-чипами | стрічка кроку 1: ⌨/🗣/🖱 усі 10 подій | ~20 с рук |
+| Stop & Learn | 2 правила + питання про 180 (кеш; холодний — 39 с) | 0.2 с |
+| відповідь «Exactly 180 days is still fine» | **у коучі нема поля відповіді** → через `/api/tools/answer_question`; «Got it.» | 0.0 с |
+| 7004 як Lehrling | сервер відмовив, **але в коучі нічого не видно і не чути** | <1 с |
+| Start exam | 12 плиток наживо, 11/12, C9 розкритий | 15.2 с |
+| пояснення C9 | **поле пояснення сховане** (mode teaching без question) → через API; recheck → 12/12, «Clearance granted: Geselle» | 0.1 + ~3 с |
+| правило судді «over 75» → Propose | картка «C12 approved → to_doctor» (сирі коди, без 7003) | 0.2 с |
+| Accept | J1 після правила Reject, recheck C12 live → 12/12 | ~3 с |
+| 7003 / 7002 | картка «I will: Send to doctor · because J1» / «Reject · because R3» → Approve → журнал | ~6–8 с кожен |
+| 7001 | «I've never seen Medication class 'Opioid painkiller' before…», **поле пояснення сховане** → через API; правило R4 → картка Send to doctor → Approve | ~6 с + 3.5 с |
+| 7004 | картка «I will: Approve refill · because» (порожньо) → Approve | ~6 с |
+| Undo (7004) | рядок закреслено, «Undone: approved 7004» | <1 с |
+
+Логи за прогін: 0 ERROR; WARN — favicon 404 ×3, learn.retry (швидка модель, очікувано).
+
+Що зламалось / незрозуміло судді:
+1. (FE) нема поля відповіді на «Lehrling asks» — без голосу сцена стоїть.
+2. (Dev A + FE) поле пояснення після провалу і після «не знаю» не з'являється: коуч чекає `question`, а режим teaching ставили лише з `case`.
+3. (Dev B) відмова Lehrling і «Should I go ahead?» не потрапляють у стрічку — без голосу їх не видно.
+4. (FE) провал C9: Input і Master expected — сирий JSON.
+5. (FE) картка правила: «approved → to_doctor», нема живого 7003.
+6. (FE + Dev B) картка рішення: «because J1» / порожньо для default.
+7. (Dev B) стрічка шумна: «Page is ready» після кожного поля, сирі коди «approved», «to_doctor»; «Done. approved.».
+8. (FE) червоний індикатор grok_voice: це «untested» (голос ще не відкривали) — має бути сірим.
+9. (Dev A) плитки «· default», «Undone: approved 7004», «Got it.» без змісту, favicon 404 у лозі.
+10. (FE, дрібне) у меню слово «med»; живі 7001–7004 захардкожені в coach.js; крок 2 не показує дію «інакше» (default).
