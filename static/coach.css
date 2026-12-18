@@ -48,6 +48,7 @@ body { padding: 12px; }
 .health { display: flex; gap: 6px; margin-top: 8px; }
 .dot { width: 12px; height: 12px; border-radius: 50%; background: var(--bad); }
 .dot.ok { background: var(--ok); }
+.dot.untested { background: #6b7280; }
 
 .menu { margin-top: 8px; }
 .menu button, button {
