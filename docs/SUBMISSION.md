@@ -31,7 +31,8 @@ Lehrling is an AI apprentice for a GP practice: you show it a few prescription r
 
 ## Proof
 
-- `scripts/e2e.py` on medicine: 13/13 on a cold Grok cache (52 s), 13/13 warm (34 s). **[check]** last run after the final merges.
+- `scripts/e2e.py` on medicine with real Grok and real Playwright clicks: 13/13 on a cold Grok cache (53 s), then 13/13 twice more on the final main at 17:40. `scripts/reset_check.py` 11/11, reset in 32 ms.
+- The 3-minute stage script ([STAGE.md](STAGE.md)) ran end to end with `scripts/stage_screens.py`; screenshots of each step are in [screens/](screens/).
 - `scripts/golden_check.py`: 12/12. Adaptivity tests in [BUILD_SUMMARY.md](BUILD_SUMMARY.md).
 
 ## Demo

@@ -254,8 +254,9 @@
     ensureTiles();
     var tile = tiles[id] || document.getElementById("tile-" + id);
     if (!tile) return;
-    tile.className = "tile " + (passed ? "pass" : "fail");
-    tile.textContent = id + (rechecked ? " · re-checked" : "");
+    tile.className = "tile " + (passed ? "pass" : "fail") + (rechecked ? " rechecked" : "");
+    tile.textContent = id;
+    tile.title = rechecked ? id + ": re-checked against the new rules, not run live again" : id;
   }
 
   function renderExam(exam) {
@@ -266,10 +267,13 @@
       return;
     }
     var score = (exam.passed || 0) + "/" + (exam.total || 12);
+    var detail = "";
     if (exam.kind === "recheck" || exam.rechecked) {
-      score += " · " + (exam.live_runs || 0) + " run live, " + (exam.rechecked || 0) + " re-checked";
+      detail = (exam.live_runs || 0) + " run live, " + (exam.rechecked || 0) + " re-checked";
     }
     document.getElementById("exam-score").textContent = score;
+    var detailNode = document.getElementById("exam-detail");
+    if (detailNode) detailNode.textContent = detail;
     (exam.cases || []).forEach(function (item) {
       paintTile(item.id, !!item.pass, !!item.rechecked);
     });
@@ -358,6 +362,11 @@
     if (kind === "exam" && ev.case) paintTile(ev.case, ev.pass !== false && !/✗/.test(ev.text || ""), !!ev.rechecked);
     if (kind === "exam" && ev.passed !== undefined && ev.total) {
       document.getElementById("exam-score").textContent = ev.passed + "/" + ev.total;
+      // full pass: drop the red "C9 failed" card now, not at the next 2 s refresh
+      if (ev.passed === ev.total) {
+        document.getElementById("exam-fail").hidden = true;
+        document.getElementById("exam-teach").hidden = true;
+      }
     }
   }
 
