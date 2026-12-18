@@ -85,6 +85,9 @@
     if (exam.total) document.getElementById("exam-score").textContent = (exam.passed || 0) + "/" + exam.total;
     var levels = document.getElementById("levels");
     levels.classList.toggle("clearance", trust.level === "Geselle" || trust.level === "Meister");
+    var answering = (state.conversation || {}).mode === "answering";
+    document.getElementById("answer-form").hidden = !answering;
+    if (answering) document.getElementById("questions").hidden = false;
     renderWork(state);
   }
 
@@ -123,7 +126,7 @@
     var asks = document.getElementById("questions");
     var list = document.getElementById("question-list");
     list.innerHTML = "";
-    asks.hidden = questions.length === 0;
+    asks.hidden = questions.length === 0 && document.getElementById("answer-form").hidden;
     questions.forEach(function (q) {
       var li = document.createElement("li");
       li.textContent = q;
@@ -443,6 +446,12 @@
   });
   document.getElementById("teach-send").addEventListener("click", function () {
     callTool("teach", { text: document.getElementById("teach-text").value });
+  });
+  document.getElementById("answer-form").addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    var text = document.getElementById("answer-text").value.trim();
+    if (!text) return;
+    callTool("answer_question", { text: text });
   });
   document.getElementById("own-case").addEventListener("submit", async function (ev) {
     ev.preventDefault();
