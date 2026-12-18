@@ -85,6 +85,18 @@ def _load_domain() -> dict:
     raise MissingDevA(f"domains/{name}.json and app.domain are missing")
 
 
+def _ticket_noun(domain: dict | None = None) -> str:
+    """First word of the domain's ticket field. Invoice no → invoice, Request no → request."""
+    if domain is None:
+        try:
+            domain = _load_domain()
+        except MissingDevA:
+            return "ticket"
+    field = str((domain or {}).get("ticket_field") or "ticket").strip()
+    word = field.split()[0].lower() if field else "ticket"
+    return word or "ticket"
+
+
 async def _maybe(module: str, name: str, *args, **kwargs):
     try:
         mod = __import__(module, fromlist=[name])
@@ -402,7 +414,7 @@ async def run(inputs: dict, mode: str, step_ms: int, stop_before_terminal: bool)
             run_id=run_id,
             duration_ms=round((time.perf_counter() - started) * 1000),
         )
-        await _emit("read", "Read the invoice", run_id=run_id)
+        await _emit("read", f"Read the {_ticket_noun(domain)}", run_id=run_id)
 
         step = "decide"
         decision = await _maybe("app.rules", "decide", skill, snapshot, domain, mode)
@@ -497,7 +509,12 @@ async def run(inputs: dict, mode: str, step_ms: int, stop_before_terminal: bool)
                 await _maybe(
                     "app.store",
                     "set_pending",
-                    {"run_id": run_id, "action": button, "because": applied, "ticket": (inputs or {}).get("Invoice no")},
+                    {
+                        "run_id": run_id,
+                        "action": button,
+                        "because": applied,
+                        "ticket": (inputs or {}).get(str(domain.get("ticket_field") or "Invoice no")),
+                    },
                 )
             except MissingDevA:
                 pass
