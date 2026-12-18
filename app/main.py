@@ -3,11 +3,12 @@ from __future__ import annotations
 
 import importlib
 import re
-from contextlib import asynccontextmanager
+from contextlib import AsyncExitStack, asynccontextmanager
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
+from starlette.routing import Route
 
 from app import db, domain, events, store, trust
 from app.config import settings
@@ -35,6 +36,7 @@ def _optional_module(name: str):
 executor = _optional_module("executor")
 tools = _optional_module("tools")
 voice_relay = _optional_module("voice_relay")
+mcp_server = _optional_module("mcp_server")
 
 
 @asynccontextmanager
@@ -50,7 +52,11 @@ async def lifespan(_app: FastAPI):
             log.info("api", "executor.started", "agent window open")
         except Exception as e:
             log.error("api", "executor.start_failed", f"agent window did not start: {e}", exc=e)
-    yield
+    async with AsyncExitStack() as stack:
+        if mcp_server is not None:
+            await stack.enter_async_context(mcp_server.session_manager.run())
+            log.info("api", "mcp.started", "MCP on /mcp", tools=len(mcp_server.TOOLS))
+        yield
     if executor is not None and hasattr(executor, "shutdown"):
         try:
             await executor.shutdown()
@@ -67,6 +73,9 @@ app.include_router(events.router)
 for _mod in (tools, voice_relay):
     if _mod is not None and hasattr(_mod, "router"):
         app.include_router(_mod.router)
+if mcp_server is not None:
+    # Raw ASGI route at exactly /mcp (a Mount would answer /mcp with a 307 to /mcp/).
+    app.router.routes.append(Route("/mcp", endpoint=mcp_server.mcp_asgi, methods=["GET", "POST", "DELETE"]))
 
 
 # ---------------------------------------------------------------- pages

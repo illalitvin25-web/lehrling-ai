@@ -518,7 +518,7 @@ async def run(inputs: dict, mode: str, step_ms: int, stop_before_terminal: bool)
                 )
             except MissingDevA:
                 pass
-            await _emit("wait", f"Waiting to {button}", speak=True, run_id=run_id)
+            await _emit("wait", f"Waiting to {button}", run_id=run_id)  # tools.run_ticket voices the "I will …" line
             say = f"I will {button}."
             if because:
                 say = f"I will {button}, because {because}."
