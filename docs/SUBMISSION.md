@@ -1,6 +1,6 @@
-# Hand-in draft (cursoraustria.com/submit)
+# Hand-in (cursoraustria.com/submit)
 
-Answers to paste into the form. Lines marked **[check]** are things only the team can confirm.
+Answers to paste into the form. Nothing left to fill in.
 
 ## One line
 
@@ -20,14 +20,16 @@ Lehrling is an AI apprentice for a GP practice: you show it a few prescription r
 - FastAPI server; PraxisDesk and the coach are plain HTML.
 - The agent clicks the real PraxisDesk page with Playwright, as a person would.
 - Rules are checked by our own engine, not by the model, so every decision has a rule id and a sentence that explains it.
-- Grok: `grok-4.5` learns the rules (with validation and a self-check against the shown cases), a fast non-reasoning Grok model answers questions and judge rules, Grok voice, speech-to-text and text-to-speech run the coach's voice.
+- Grok: `grok-4.5` learns the rules (with validation and a self-check against the shown cases). `grok-4.20-0309-non-reasoning` answers questions, teaches the missed case, and writes a judge rule. `grok-voice-latest` is the fallback voice.
 - Stage voice: Mazed Percept-1 in a LiveKit room sees the agent window and calls the same 14 tools as the buttons. The same tools are also served as an MCP server on `/mcp`.
 
 ## How we built it with Grok Build
 
-- **[check]** Which Grok models you used inside Cursor and for which parts.
-- The repo history shows the split: 47 of 110 commits are from Cursor agents (`Cursor Agent`, `cursor[bot]`), 15 from Claude, the rest by the team. Each role (core, Grok and voice, frontend) worked on its own branch and merged through 26 pull requests.
-- **[check]** One concrete moment where Grok Build changed the plan (for example the switch from accounting to medicine at 13:45 took no core code change because all domain logic lives in `domains/*.json`).
+- `grok-4.5` learns the rules from the lesson. A rule is kept only if it validates and explains the cases we showed.
+- `grok-4.20-0309-non-reasoning` answers the lesson question, learns the one exam case we got wrong, and turns a judge's sentence into one rule.
+- `grok-voice-latest` speaks only if the LiveKit room is down. On stage, Mazed Percept-1 sees the agent window.
+- Cursor agents wrote the coach, the voice path, and the integration. Of 116 commits, 47 are from Cursor agents, 18 from Claude, and the rest from the team. Each role merged through pull requests.
+- At 13:45 the demo switched from accounting to a GP practice. The core did not change: every domain fact lives in `domains/*.json`, so the same engine ran medicine.
 
 ## Proof
 
@@ -37,4 +39,4 @@ Lehrling is an AI apprentice for a GP practice: you show it a few prescription r
 
 ## Demo
 
-- **[check]** Live demo or a video of up to 2 minutes. Script: [STAGE.md](STAGE.md), 2-minute version.
+- Live demo, 5–7 minutes. Script: [STAGE.md](STAGE.md). We rehearse the 3-minute version. If the slot is longer, the 5-minute version adds requests 7002, 7001, Undo, and a judge's own case.
