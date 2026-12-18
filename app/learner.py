@@ -284,21 +284,46 @@ async def learn() -> dict:
             errors = self_check(skill, tickets, dom)
         return errors, warnings
 
+    def check_fast(raw):  # the fast model must also ask about an edge case, or the slow model takes over
+        errors, warnings = check(raw)
+        if errors:
+            return errors, warnings
+        skill = normalize_skill(raw, old)
+        if not skill["questions"]:
+            errors.append("ask at least one question about an edge case you are not sure of (e.g. an exact threshold)")
+        clicked = {t["terminal"] for t in tickets}
+        default = [a["name"] for a in skill["default_actions"] if a["name"] in dom["terminal_buttons"]]
+        if default and default[0] not in clicked:  # a default the master never used = guessing, not learning
+            errors.append(f"default_actions uses {default[0]!r}, which the master never clicked; "
+                          f"the default must be one of the final buttons the master used: {sorted(clicked)}")
+        return errors, warnings
+
+    # fast model first (~2 s); the slow model only if its rules still fail validation / self-check after one retry
+    raw, problems, model = None, ["not tried"], "fast"
     try:
-        raw, problems, warnings = await _ask("learn", prompts.LEARN, payload, fast=False, check=check)
+        raw, problems, warnings = await _ask("learn", prompts.LEARN, payload, fast=True, check=check_fast)
     except Exception as e:
-        return _fail("learn", e)
+        log.warn("learner", "learn.fast_failed", f"fast model failed: {e}", exc=e)
+    if problems:
+        log.info("learner", "learn.fallback", "fast model did not pass the checks: asking the main model",
+                 problems=problems)
+        events.emit("read", "Let me think about that a bit longer…", component="learner")
+        model = "main"
+        try:
+            raw, problems, warnings = await _ask("learn", prompts.LEARN, payload, fast=False, check=check)
+        except Exception as e:
+            return _fail("learn", e)
     skill = normalize_skill(raw, old)
     hard, _ = validate_skill(skill, dom, extra_fields)
     if hard:
         return _fail("learn", LearnError("; ".join(hard[:3])))
     skill["seen"] = compute_seen(snapshots, dom)
-    skill["history"].append({"event": "learned", "events": len(trace), "tickets": len(tickets),
+    skill["history"].append({"event": "learned", "events": len(trace), "tickets": len(tickets), "model": model,
                              "self_check": "ok" if not problems else problems})
     store.save_skill(skill)
     log.info("learner", "learn.done", f"v{skill['version']}: {len(skill['rules'])} rules, {len(skill['questions'])} question(s)",
              version_before=(old or {}).get("version"), version_after=skill["version"], questions=skill["questions"],
-             self_check_problems=problems)
+             self_check_problems=problems, model=model)
 
     say = f"I learned {_number_word(len(skill['rules']))} rules: {_rules_line(skill)}."
     if skill["questions"]:
@@ -306,7 +331,8 @@ async def learn() -> dict:
         store.set_mode("answering", question=skill["questions"][0])
     else:
         store.set_mode("idle")
-    return {"ok": True, "say": say, "skill": skill, "questions": skill["questions"], "self_check": problems}
+    return {"ok": True, "say": say, "skill": skill, "questions": skill["questions"], "self_check": problems,
+            "model": model}
 
 
 async def answer(text: str) -> dict:
