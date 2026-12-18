@@ -97,6 +97,7 @@ class GrokVoice(_VoiceBase):
         self._audio_out = 0
         self._audio_out_bytes = 0
         self._ready = False
+        self._ready_event = asyncio.Event()
         self._reconnects = 0
 
     async def start(self, instructions: str, tools: list) -> None:
@@ -117,8 +118,12 @@ class GrokVoice(_VoiceBase):
             log.error("voice", "voice.session.error", "realtime connect failed", exc=exc, model=model)
             raise VoiceUnavailable(f"Grok Voice did not connect: {exc}") from exc
         log.info("voice", "voice.session.open", "realtime connected", model=model, provider="grok")
-        await self._send(self._session_update(instructions, tools))
         self._reader = asyncio.create_task(self._read_loop())
+        await self._send(self._session_update(instructions, tools))
+        try:
+            await asyncio.wait_for(self._ready_event.wait(), timeout=8)
+        except asyncio.TimeoutError as exc:
+            raise VoiceUnavailable("Grok Voice did not confirm the session") from exc
 
     def _session_update(self, instructions: str, tools: list) -> dict:
         voice = os.getenv("VOICE_ID", "eve").strip() or "eve"
@@ -217,6 +222,7 @@ class GrokVoice(_VoiceBase):
         kind = event.get("type")
         if kind == "session.updated":
             self._ready = True
+            self._ready_event.set()
             log.info("voice", "voice.session.updated", "session ready")
             return
         if kind in {"response.output_audio.delta", "response.audio.delta"}:
