@@ -83,6 +83,9 @@
     document.getElementById("limit").textContent = limit ? "Limit " + limit : "No money limit";
     var exam = state.exam || {};
     if (exam.total) document.getElementById("exam-score").textContent = (exam.passed || 0) + "/" + exam.total;
+    var levels = document.getElementById("levels");
+    levels.classList.toggle("clearance", trust.level === "Geselle" || trust.level === "Meister");
+    renderWork(state);
   }
 
   function okHealth(value) {
@@ -153,7 +156,11 @@
   function renderExam(exam) {
     ensureTiles();
     if (!exam || !exam.total) return;
-    document.getElementById("exam-score").textContent = (exam.passed || 0) + "/" + exam.total;
+    var score = (exam.passed || 0) + "/" + (exam.total || 12);
+    if (exam.kind === "recheck" || exam.rechecked) {
+      score += " · " + (exam.live_runs || 0) + " run live, " + (exam.rechecked || 0) + " re-checked";
+    }
+    document.getElementById("exam-score").textContent = score;
     (exam.cases || []).forEach(function (item) {
       paintTile(item.id, !!item.pass, !!item.rechecked);
     });
@@ -207,6 +214,93 @@
     }
   }
 
+  function renderWork(state) {
+    var level = state.trust && state.trust.level;
+    document.getElementById("lock-note").hidden = level !== "Lehrling";
+    var proposal = state.proposal;
+    var box = document.getElementById("proposal");
+    var list = document.getElementById("proposal-changes");
+    list.innerHTML = "";
+    if (proposal && proposal.changes) {
+      box.hidden = false;
+      proposal.changes.forEach(function (change) {
+        var li = document.createElement("li");
+        li.textContent = change.case + " " + change.from + " → " + change.to;
+        list.appendChild(li);
+      });
+    } else {
+      box.hidden = true;
+    }
+    var pending = state.pending;
+    var decision = document.getElementById("decision");
+    if (pending) {
+      decision.hidden = false;
+      var because = (pending.because || []).join(", ");
+      document.getElementById("decision-text").textContent = "I will: " + pending.action + " · because " + because;
+    } else {
+      decision.hidden = true;
+    }
+    var conv = state.conversation || {};
+    var unknown = document.getElementById("unknown");
+    if (conv.mode === "teaching" && conv.question) {
+      unknown.hidden = false;
+      document.getElementById("unknown-text").textContent = conv.question;
+    } else {
+      unknown.hidden = true;
+    }
+  }
+
+  function renderLiveTickets() {
+    var box = document.getElementById("live-tickets");
+    if (box.childElementCount) return;
+    [
+      ["7001", "Walter Schmid · Tramadol"],
+      ["7002", "Gertrude Hofer · Third party"],
+      ["7003", "Hermann Koch · 82"],
+      ["7004", "Monika Graf · Simvastatin"]
+    ].forEach(function (row) {
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.textContent = row[0] + " · " + row[1];
+      btn.addEventListener("click", function () { callTool("run_ticket", { ticket: row[0] }); });
+      box.appendChild(btn);
+    });
+  }
+
+  async function renderJournal() {
+    try {
+      var res = await api("/api/log?mode=live");
+      if (!res.ok) return;
+      var payload = await res.json();
+      var rows = payload.log || [];
+      var list = document.getElementById("journal");
+      list.innerHTML = "";
+      rows.forEach(function (entry) {
+        var li = document.createElement("li");
+        if (entry.undone) li.className = "undone";
+        var detail = entry.detail || {};
+        li.textContent = (detail.request_no || detail.invoice_no || "") + " · " + (entry.action || "") + " · " + (entry.actor || "");
+        if (!entry.undone) {
+          var undo = document.createElement("button");
+          undo.type = "button";
+          undo.textContent = "Undo";
+          undo.addEventListener("click", async function () {
+            try {
+              var undone = await api("/api/log/" + encodeURIComponent(entry.id) + "/undo", { method: "POST" });
+              if (undone.ok) await refresh();
+            } catch (err) {
+              await reportClient("ERROR", "coach.undo", String(err), { data: { id: entry.id } });
+            }
+          });
+          li.appendChild(undo);
+        }
+        list.appendChild(li);
+      });
+    } catch (err) {
+      await reportClient("ERROR", "coach.journal", String(err), { data: {} });
+    }
+  }
+
   async function refresh() {
     try {
       var stateRes = await api("/api/state");
@@ -240,6 +334,7 @@
     }
     var fallback = document.documentElement.dataset.voiceFallback === "1";
     document.getElementById("fallback-mark").hidden = !fallback;
+    await renderJournal();
   }
 
   async function callTool(name, body) {
@@ -331,10 +426,50 @@
     document.getElementById("live-panel").classList.toggle("collapsed", !liveOpen);
   });
 
+  document.getElementById("send-rule").addEventListener("click", function () {
+    callTool("add_rule", { text: document.getElementById("rule-text").value });
+  });
+  document.getElementById("accept-rule").addEventListener("click", function () {
+    callTool("confirm_rule", { approve: true });
+  });
+  document.getElementById("reject-rule").addEventListener("click", function () {
+    callTool("confirm_rule", { approve: false });
+  });
+  document.getElementById("approve-decision").addEventListener("click", function () {
+    callTool("decide", { approve: true });
+  });
+  document.getElementById("reject-decision").addEventListener("click", function () {
+    callTool("decide", { approve: false });
+  });
+  document.getElementById("teach-send").addEventListener("click", function () {
+    callTool("teach", { text: document.getElementById("teach-text").value });
+  });
+  document.getElementById("own-case").addEventListener("submit", async function (ev) {
+    ev.preventDefault();
+    var form = ev.target;
+    var body = { base: form.base.value.trim() };
+    ["Age", "Days since last visit", "Other medications", "Dose", "Requested by"].forEach(function (name) {
+      if (form[name] && form[name].value) body[name] = form[name].value;
+    });
+    try {
+      var res = await api("/api/praxisdesk/requests", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body)
+      });
+      if (!res.ok) return;
+      var created = await res.json();
+      await callTool("run_ticket", { ticket: created.ticket });
+    } catch (err) {
+      await reportClient("ERROR", "coach.own", String(err), { data: {} });
+    }
+  });
+
   if (window.innerWidth <= 760) {
     liveOpen = false;
     document.getElementById("live-panel").classList.add("collapsed");
   }
+  renderLiveTickets();
   ensureTiles();
   refresh();
   window.setInterval(refresh, 2000);

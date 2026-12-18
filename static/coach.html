@@ -64,6 +64,59 @@
     <article class="fail" id="exam-fail" hidden></article>
   </section>
 
+  <section class="panel" id="judge-step">
+    <h2>4 · Judge rule</h2>
+    <p>Fields you can use:</p>
+    <p class="fields" id="rule-fields">Patient, Age, Medication, Medication class, Controlled substance, Days since last visit, Other medications, Dose, Requested by</p>
+    <ul class="examples">
+      <li>Patients over 75 always go to the doctor</li>
+      <li>Patients under 40 need an appointment for every refill</li>
+    </ul>
+    <label>Rule <input id="rule-text" type="text"></label>
+    <button type="button" id="send-rule">Propose rule</button>
+    <article class="proposal" id="proposal" hidden>
+      <h3>Your rule changes</h3>
+      <ul id="proposal-changes"></ul>
+      <button type="button" id="accept-rule">Accept</button>
+      <button type="button" id="reject-rule">Reject</button>
+    </article>
+  </section>
+
+  <section class="panel" id="live-step">
+    <h2>5 · Real work</h2>
+    <p class="lock" id="lock-note" hidden>Locked: Lehrling has not passed the exam.</p>
+    <div id="live-tickets"></div>
+    <form id="own-case">
+      <h3>Your own case</h3>
+      <label>Request no <input name="base" id="own-base" required></label>
+      <label>Age <input name="Age"></label>
+      <label>Days since last visit <input name="Days since last visit"></label>
+      <label>Other medications <input name="Other medications"></label>
+      <label>Dose
+        <select name="Dose"><option>Same dose</option><option>Dose change</option></select>
+      </label>
+      <label>Requested by
+        <select name="Requested by"><option>Patient</option><option>Third party</option></select>
+      </label>
+      <button type="submit">Run own case</button>
+    </form>
+    <article class="decision" id="decision" hidden>
+      <p id="decision-text"></p>
+      <button type="button" id="approve-decision">Approve</button>
+      <button type="button" id="reject-decision">Reject</button>
+    </article>
+    <article class="asks" id="unknown" hidden>
+      <p id="unknown-text"></p>
+      <label>Your answer <input id="teach-text" type="text"></label>
+      <button type="button" id="teach-send">Teach</button>
+    </article>
+  </section>
+
+  <section class="panel">
+    <h2>6 · Journal</h2>
+    <ol id="journal" class="feed"></ol>
+  </section>
+
   <aside class="live panel" id="live-panel">
     <button type="button" class="live-toggle" id="live-toggle">Agent · live</button>
     <ol id="live-feed" class="feed"></ol>

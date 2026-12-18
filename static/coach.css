@@ -17,7 +17,7 @@ html, body {
   background: var(--bg);
   color: var(--text);
   font-family: "Segoe UI", Tahoma, sans-serif;
-  font-size: 16px;
+  font-size: 18px;
   line-height: 1.35;
 }
 
@@ -84,6 +84,17 @@ h2 { margin: 0 0 8px; font-size: 18px; }
 .kind-result-bad { color: var(--bad); }
 .kind-impact { color: #6ea8ff; }
 .kind-error, .log-error { color: var(--bad); }
+
+.fields { font-size: 20px; color: var(--text); }
+.examples { color: var(--accent); }
+.proposal, .decision, .lock { border: 1px solid var(--accent); border-radius: 8px; padding: 8px; margin-top: 8px; }
+.lock { color: var(--accent); }
+#own-case label, #judge-step label, #unknown label { display: block; margin: 6px 0; color: var(--muted); }
+#own-case input, #own-case select, #rule-text, #teach-text {
+  font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--line); width: 100%;
+}
+.levels.clearance { box-shadow: 0 0 0 3px var(--accent); }
+.undone { text-decoration: line-through; color: var(--muted); }
 
 .logs label { display: block; margin: 6px 0; color: var(--muted); }
 .logs input, .logs select { font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--line); }
