@@ -15,3 +15,12 @@
 - Коммит: b306731 (ветка fe/phase-2)
 - Проблемы и решения: fill Invoice no ждал `busy=0`, поэтому Category успевал записаться раньше — события поставлены в очередь. Повторный `change` после blur дублировал номер — одинаковый label+value пропускается, после финальной кнопки дубль сбрасывается. Настоящий `data/trace.json` пишет бэкенд; в `main` его ещё нет, поэтому события сверены на превью `POST /api/lesson/event`. Фразы грузятся с `/golden/erp_phrases.json`.
 - Ключевые запросы: «мы ждем первую фазу дева A?»; «давай начнем фазу 2».
+
+## 13:54 — PraxisDesk, основной домен med
+- Сделано: `static/praxisdesk.html/.css/.js` по 5M.1. Подписи Request no, Patient, Age, Medication, Medication class, Controlled substance, Days since last visit, Other medications, Dose, Requested by. Кнопки Check interactions, Approve refill, Book appointment, Send to doctor, Reject. Open requests с max-height 220px. Рекордер ждёт busy и на Request no, фразы берёт из `/api/domain` → `golden/med_phrases.json`. На FinanzDesk и PraxisDesk подключён `voice.js` с `data-mode="lesson"`, микрофон виджета — `#lehrling-mic`.
+- Проверка: живой сервер `DOMAIN=med`. Запрос 5003 загрузил Maria Bauer и поля только для чтения; статус `Request 5003 loaded`; Check interactions → `Interactions checked: none critical`; Approve refill очистил форму и записал журнал. В окне 960×1040 кнопки на y=782, страница без вертикальной прокрутки. 720 и 1440 без горизонтального скролла. Урок показал три фразы 5M.3.
+- Скриншоты: `/opt/cursor/artifacts/praxisdesk_960.png`, `/opt/cursor/artifacts/praxisdesk_720.png`, `/opt/cursor/artifacts/praxisdesk_1440.png`
+- Коммит: 00bf5fa (ветка fe/praxisdesk)
+- Проблемы и решения: `POST /api/apps/praxisdesk/log` попадал в журнал отдельной строкой — журнал показывает только approved, appointment, to_doctor, rejected. Undo на сервере ищет `invoice_no`/`order_no`, для `request_no` текст события может быть без номера; сам откат по id работает.
+- Ключевые запросы: приоритет Dev A — PraxisDesk до 14:30.
+
