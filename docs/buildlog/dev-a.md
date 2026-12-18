@@ -103,7 +103,7 @@
 - Виправлено: фраза пояснення за замовчуванням («nothing special applies, so …» замість «no rule decided»), з `why` C9 прибрано «(hole: not in the lesson)» — його агент казав уголос.
 - Коміт: «M8: med end-to-end in the browser; spoken wording»
 
-## 14:30 — КТ 15:15: сцена кнопками коуча (DOMAIN=med, теплий кеш)
+## 14:26 — КТ 15:15: сцена кнопками коуча (DOMAIN=med, теплий кеш)
 Reset demo → /coach (вбудований браузер, 1024 px) + окно агента (Playwright, AGENT_WINDOW) → урок у /praxisdesk (окрема вкладка) → далі кнопки коуча.
 
 | крок | результат | час |
@@ -136,12 +136,12 @@ Reset demo → /coach (вбудований браузер, 1024 px) + окно 
 9. (Dev A) плитки «· default», «Undone: approved 7004», «Got it.» без змісту, favicon 404 у лозі.
 10. (FE, дрібне) у меню слово «med»; живі 7001–7004 захардкожені в coach.js; крок 2 не показує дію «інакше» (default).
 
-## 14:45 — виправлення після прогону (свої файли)
+## 14:27 — виправлення після прогону (свої файли)
 - teaching завжди з question (store.set_mode; exam: «Why is C9 Reject, not Approve refill?») → коуч показує поле пояснення; `pending.because_text`; `expected_button` / `actual_button` у кейсах іспиту; плитка «· otherwise» замість «· default»; «Undone: Approve refill on request 7004»; answer без змін → «Got it. My rules already work that way.»; favicon → 204.
 - Перевірка в коучі: Start exam → 11/12 (14.7 с) → поле «Why is C9 Reject, not Approve refill?» видно → Teach кнопкою → 12/12, Geselle (5.4 с). Golden 11/12 без змін.
 - Коміт: «M8: coach fixes — teaching question, readable tiles, undo text»
 
-## 15:05 — Тести адаптивності (TZ 16), наживо, DOMAIN=med
+## 14:32 — Тести адаптивності (TZ 16), наживо, DOMAIN=med
 | тест | що робив | результат | ок |
 |---|---|---|---|
 | інший урок | /praxisdesk: 5001 Approve (чип), **5002 Approve refill** + «Cholesterol pills are fine without a visit.» (подія say через /api/lesson/event — мікрофона в автоматизації нема), 5003 Check interactions → Approve; Stop & Learn | інші правила за 5 с (fast): `Other medications > 0` → Check, Approve; `Medication class` blood pressure/cholesterol → Approve; diabetes без ліків → Approve; **правила 180 днів нема**. Іспит наживо (14 с): **7/12, провали C2, C4, C6, C9, C10** (замість лише C9) | ✅ |
@@ -153,23 +153,23 @@ Reset demo → /coach (вбудований браузер, 1024 px) + окно 
 Виправлено під час тестів (rules.py, store.py, domains/*.json): перша версія на 6001 + Dose change питала лише про «Thyroid»; а з Age 90 агент питав би, навіть коли правило судді вже відправляє до лікаря. Тепер `_unseen` повертає всі незнайомі значення (у питанні до двох), незнайоме значення не викликає питання, якщо рішення обережне (`safe_outcomes` у домені: med rejected / to_doctor / appointment, erp rejected / pending_approval); питання режиму teaching для живого чи власного запиту — власна причина агента з rules.decide. Golden: med 11/12 і 12/12, erp 11/12, live-рішення 7001–7004 і 3001–3004 без змін. golden_check: заголовок «ticket» замість «invoice».
 - Коміт: «M3: ask about every unseen value, no question for cautious outcomes; adaptivity tests»
 
-## 15:00 — злиття PR команди
+## 14:56 — злиття PR команди
 - Злито: FE `cursor/coach-exam-teach-8a94` (разом з `coach-answer`): поле відповіді на «Lehrling asks» і поле пояснення під провалом іспиту; Dev B `cursor/med-e2e-percept-d4be`: голосова сесія чекає `session.updated`. Емітів відмови / «Should I go ahead?» від Dev B ще нема.
 - Перевірка в коучі: питання про 180 → «Your answer» + Enter → «Got it. My rules already work that way.», режим idle; Start exam → 11/12 (14.7 с) → поле «Why is C9 Reject, not Approve refill?» одразу під провалом → Teach → 12/12 (5.0 с).
 
-## 15:10 — голос
+## 14:58 — голос
 - Перевірка `/ws/voice` (Grok Voice) без мікрофона: фраза озвучена через `/api/voice/tts` → `afconvert` у PCM16 24 кГц → `start`, `ptt_down`, `audio`, `ptt_up` як у voice.js.
   - «What did you learn?» → за 0.8 с виклик `get_state`, через 1.8 с голосова відповідь (~12 с аудіо). Зміст слабкий: get_state у режимі idle віддає лише «I'm ready. What should we do?» → агент сказав «I haven't started a lesson yet… my current skill has 4 rules».
   - режим deciding (run_ticket 7004) → «Approve.» → `decide` за 2.4 с → «Done — the action has been approved.», рядок 7004 approved у журналі, режим idle.
   - `tail_logs.py --component voice --level WARN`: порожньо.
 - Запасний голос `/api/voice/fallback` (текст від Web Speech): «approve» → decide, «undo that» → undo_last ✓; «What did you learn?», «start the exam», «run request 7003» → «I didn't catch that» (у voice_intents нема цих шаблонів). Сам Web Speech у браузері автоматизацією не перевірити.
 
-## 15:20 — Reset demo
+## 15:00 — Reset demo
 - Зроблено: `/api/reset` додатково скидає непідтверджене правило судді (`impact._pending`) і буфер подій (перезавантажений коуч не показує минулий прогін). `scripts/reset_check.py` — 11 перевірок.
 - Перевірка 2 рази: (1) після голосових тестів — 31 мс; (2) кнопкою Reset demo у коучі після повного e2e — 112 мс у браузері (71 мс сервер). Обидва рази: L1 streak 0, журнал порожній (live і sandbox), skill / trace / exam_last / golden_overrides / власні випадки видалені, conversation idle, pending і proposal порожні, кеш Grok на місці (10 файлів).
 - Помічено (FE): без перезавантаження сторінки коуч лишає старі рядки в «Agent · live».
 
-## 15:30 — прогрів кешу
+## 15:03 — прогрів кешу
 - Після Reset: `scripts/e2e.py` 13/13 за 34 с (кеш від холодного прогону). Але сцена йде з уроку, записаного руками в `/praxisdesk`, а його трейс інший (порядок fill/say), тому прогрівав ще й ним: урок 5001–5003 з фразами-чипами в /praxisdesk → решта сцени тими самими викликами, що й кнопки коуча, з текстами з `golden/med_phrases.json`.
 - Перевірка: Reset → той самий урок руками → **Stop & Learn 4 мс** (з кешу); answer 0.0 с, teach C9 0.0 с, add_rule 0.0 с; іспит 13.2 с і recheck 2 с (Playwright, не Grok); живі запити по 2.5 с; teach 7001 3.2 с (Grok з кешу + повтор у браузері). Кеш: 13 файлів, Reset їх не чіпає.
 - Увага для сцени: кеш спрацьовує на тих самих текстах. Інша фраза відповіді чи пояснення — запит до Grok (fast-модель ~3–5 с).
