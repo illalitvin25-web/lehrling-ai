@@ -212,3 +212,7 @@ Reset demo → /coach (вбудований браузер, 1024 px) + окно 
 - Запасний голос: «What did you learn?» → get_state з підсумком, «run request 7003» → run_ticket, «start the exam» → start_exam ✅.
 - Дрібне (Dev B): «Done: Approve refill.» лише голосом — у стрічці коуча після Yes видно «Approve refill» і сирий «approved»; фраза «because default: nothing special applies, so Approve refill» задовга для голосу.
 - Відкат f38d2dc не потрібен.
+
+## 15:39 — коротше пояснення для «інакше»
+- `rules.py`: пояснення default-гілки «default: nothing special applies, so Approve refill» → «nothing special applies». Тепер: «I will Approve refill, because nothing special applies. Should I go ahead?».
+- Перевірка: e2e 13/13 (кеш спрацював, learn 0.0 с), golden_check з overrides 12/12, reset_check OK. Ключ кешу Grok не залежить від цього тексту.
