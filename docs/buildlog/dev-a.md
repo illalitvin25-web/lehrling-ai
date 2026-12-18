@@ -55,3 +55,13 @@
 - Перевірка (справжні кліки Playwright у вікні агента): `POST /api/tools/start_exam` з правилами уроку → **11/12, провал C9**, ~10 с, uid_checked збігається з кліками Check UID (C5–C8), режим teaching(C9); run_ticket 3004 як Lehrling → «I haven't passed the exam yet.»; з виправленими правилами → **12/12 → Geselle**; run_ticket 3004 → pending_confirm «I will Book, because R3…», режим deciding → decide(true) → рядок booked у Journal; 3002 → Reject за правилом про шахрайство (з підтвердженням, Geselle); 3001 → uncertain «Travel»; undo_last → reverted, streak 0. golden_check 11/12 і 12/12 після зміни.
 - Не перевірено: recheck у браузері окремо (шлях той самий, що в повного екзамену: `_run_live`), teach і learn — потрібен Grok.
 - Коміт: «M3: ask a real question when unsure»
+
+## 13:55 — b/dev-b у main; M4 на справжньому Grok
+- Зроблено: злив b/dev-b у main (без конфліктів, після підгонки 13:30). Ключ xAI бачить grok-4.3/4.5/4.6/4.7 і grok-4.20 (reasoning / non-reasoning). Заміряв LEARN на справжньому trace уроку (1001 Book, 1002 Send to approval, 1003 Check UID → Book):
+  - grok-4.7: 3/3 ок, але 98–124 с на навчання — забагато для демо;
+  - grok-4.6: 2/2 ок, ~53 с;
+  - **grok-4.5: 7/7 ок з першої відповіді, 15–24 с** → `GROK_MODEL`;
+  - grok-4.20-non-reasoning: ~2.5 с, але 2 з 6 з помилкою (раз не виправилось і після повтору) → тільки `GROK_MODEL_FAST` (answer / teach / add_rule).
+- Перевірка (сервер, `POST /api/tools/stop_and_learn` 3 рази поспіль, без кешу, grok-4.5): 15 с / 21 с / 19 с; щоразу R1 `num("Amount") > 5000` → Send to approval, R2 new → Check UID, Book, R3 known → Book; самоперевірка 0 проблем; питання про рівно 5000 є всі 3 рази. Далі ланцюжок на Grok + Playwright: answer «exactly 5000 I book» (2 с) → іспит 11/12 провал C9 (15 с) → teach C9 (2 с, R5 `text("Pay to") == "new account from invoice"` → Reject, першим) → recheck 1 live + 11 rules → 12/12 → Geselle.
+- Не перевірено: голосом (тільки через /api/tools), add_rule / M5 ще нема.
+- Коміт: «M4: verified on real Grok, pick models»
