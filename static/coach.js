@@ -528,6 +528,26 @@
     document.getElementById("fallback-mark").hidden = !fallback;
     await renderLiveTickets();
     await renderJournal();
+    revealAsks();
+  }
+
+  // When Lehrling starts waiting for the human (approve, unknown case, lesson question,
+  // failed exam case), bring that box on screen once. The stage never has to scroll for it.
+  var shownAsks = {};
+  function revealAsks() {
+    ["decision", "unknown", "answer-form", "exam-teach"].forEach(function (id) {
+      var node = document.getElementById(id);
+      if (!node) return;
+      var visible = !node.hidden;
+      if (visible && !shownAsks[id]) {
+        var rect = node.getBoundingClientRect();
+        if (rect.top < 0 || rect.bottom > window.innerHeight) {
+          var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+          node.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "center" });
+        }
+      }
+      shownAsks[id] = visible;
+    });
   }
 
   async function callTool(name, body) {
