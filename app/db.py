@@ -148,5 +148,5 @@ def undo_last(actor: str = "agent", mode: str = "live") -> dict:
         return {"ok": False, "reason": "nothing to undo"}
     result = undo(entry["id"])
     ticket = domain.ticket_of(entry["detail"])
-    events.emit("result", f"Undone: {entry['action']} {ticket}".strip(), component="store")
+    events.emit("result", f"Undone: {domain.button_for(entry['action']) or entry['action']} on {domain.noun()} {ticket}".strip(), component="store")
     return {k: v for k, v in result.items() if k != "entry"}

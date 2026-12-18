@@ -6,7 +6,7 @@ import re
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import FileResponse, RedirectResponse
+from fastapi.responses import FileResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 
 from app import db, domain, events, store, trust
@@ -80,6 +80,11 @@ def _page(name: str):
     if not path.exists():
         raise HTTPException(status_code=404, detail=f"static/{name}.html not found")
     return FileResponse(path, headers={"Cache-Control": "no-store"})
+
+
+@app.get("/favicon.ico", include_in_schema=False)
+async def favicon():
+    return Response(status_code=204)
 
 
 @app.get("/")
@@ -205,7 +210,7 @@ async def api_undo(log_id: int):
     entry = result["entry"]
     if not result.get("already"):
         ticket = domain.ticket_of(entry["detail"])
-        events.emit("result", f"Undone: {entry['action']} {ticket}".strip(), component="store")
+        events.emit("result", f"Undone: {domain.button_for(entry['action']) or entry['action']} on {domain.noun()} {ticket}".strip(), component="store")
         if entry["actor"] == "agent" and entry["mode"] == "live":
             trust.on_undo()
     return {k: v for k, v in result.items() if k != "entry"}

@@ -69,6 +69,7 @@ def _actual_from_record(record: dict | None, dom: dict) -> dict:
 def _tile(res: dict) -> str:
     button = domain.button_for(res["actual"].get("action")) or res["actual"].get("action") or "nothing"
     rule = res.get("terminal_rule") or "-"
+    rule = "otherwise" if rule == "default" else rule
     if res["pass"]:
         text = f"{res['id']} ✓ {button} · {rule}"
     else:
@@ -137,6 +138,9 @@ def _summary(results: list[dict], kind: str) -> str:
 
 
 def _finish(run_id: str, kind: str, results: list[dict], started: float) -> dict:
+    for r in results:  # the coach shows buttons, not outcome codes
+        r["expected_button"] = domain.button_for(r["expected"].get("action")) or r["expected"].get("action")
+        r["actual_button"] = domain.button_for(r["actual"].get("action")) or r["actual"].get("action") or "nothing"
     passed = sum(r["pass"] for r in results)
     failed = [r["id"] for r in results if not r["pass"]]
     summary = _summary(results, kind)
@@ -154,7 +158,9 @@ def _finish(run_id: str, kind: str, results: list[dict], started: float) -> dict
                 final=True, component="exam")
     trust.on_exam(passed, len(results))
     if failed:
-        store.set_mode("teaching", case=failed[0])
+        f = next(r for r in results if not r["pass"])
+        store.set_mode("teaching", case=f["id"],
+                       question=f"Why is {f['id']} {f['expected_button']}, not {f['actual_button']}?")
     elif store.get_mode() == "teaching":
         store.set_mode("idle")
     return result

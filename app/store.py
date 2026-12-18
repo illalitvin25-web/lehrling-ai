@@ -53,6 +53,9 @@ def set_mode(mode: str, **ctx: Any) -> None:
     if mode not in MODES:
         raise ValueError(f"unknown mode {mode!r}")
     old = _state["conversation"]["mode"]
+    if mode == "teaching" and ctx.get("case") and not ctx.get("question"):
+        from app import domain
+        ctx["question"] = f"I don't know what to do with {domain.noun()} {ctx['case']}. What should I do, and why?"
     _state["conversation"] = {"mode": mode, "question": ctx.get("question"), "case": ctx.get("case")}
     log.info("store", "mode.set", f"{old} → {mode}", old=old, new=mode, **{k: v for k, v in ctx.items() if k != "case"},
              **({"conv_case": ctx["case"]} if ctx.get("case") else {}))
@@ -63,6 +66,11 @@ def get_conversation() -> dict:
 
 
 def set_pending(p: dict | None) -> None:
+    if p is not None and "because_text" not in p:  # rule ids → the rule texts the coach can show
+        rules_by_id = {r["id"]: r for r in (load_skill() or {}).get("rules", [])}
+        ids = p.get("because") or []
+        texts = [rules_by_id[i]["description"].rstrip(".") for i in ids if i in rules_by_id and rules_by_id[i]["description"]]
+        p = {**p, "because_text": "; ".join(texts) if texts else "nothing special applies"}
     _state["pending"] = p
     log.info("store", "pending.set", "pending cleared" if p is None else f"pending {p.get('ticket')}: {p.get('action')}",
              pending=p)

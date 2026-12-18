@@ -180,3 +180,9 @@ tools.router        # FastAPI APIRouter: POST /api/tools/{name}, POST /api/voice
 voice_relay.router  # FastAPI APIRouter: WS /ws/voice
 voice_relay.health() -> "ok" | "untested" | "error: …"
 ```
+
+### Added at 14:40 (coach run-through)
+- `state.conversation` in mode `teaching` always has `question` (exam: "Why is C9 Reject, not Approve refill?"; live: "I don't know what to do with request 7001. What should I do, and why?") — the coach shows the answer box on `mode == "teaching"`.
+- `state.pending.because_text`: rule texts for `because` ids, or "nothing special applies" for the default.
+- exam case results (`/api/exam/last` → `cases[]`): `expected_button`, `actual_button` (button names, not outcome codes).
+- `state.proposal`: `changes[]` with `from_button` / `to_button`, plus `live_changes[]` `{ticket, from_button, to_button}`.

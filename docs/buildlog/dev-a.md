@@ -135,3 +135,8 @@ Reset demo → /coach (вбудований браузер, 1024 px) + окно 
 8. (FE) червоний індикатор grok_voice: це «untested» (голос ще не відкривали) — має бути сірим.
 9. (Dev A) плитки «· default», «Undone: approved 7004», «Got it.» без змісту, favicon 404 у лозі.
 10. (FE, дрібне) у меню слово «med»; живі 7001–7004 захардкожені в coach.js; крок 2 не показує дію «інакше» (default).
+
+## 14:45 — виправлення після прогону (свої файли)
+- teaching завжди з question (store.set_mode; exam: «Why is C9 Reject, not Approve refill?») → коуч показує поле пояснення; `pending.because_text`; `expected_button` / `actual_button` у кейсах іспиту; плитка «· otherwise» замість «· default»; «Undone: Approve refill on request 7004»; answer без змін → «Got it. My rules already work that way.»; favicon → 204.
+- Перевірка в коучі: Start exam → 11/12 (14.7 с) → поле «Why is C9 Reject, not Approve refill?» видно → Teach кнопкою → 12/12, Geselle (5.4 с). Golden 11/12 без змін.
+- Коміт: «M8: coach fixes — teaching question, readable tiles, undo text»

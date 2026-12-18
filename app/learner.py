@@ -372,7 +372,8 @@ async def answer(text: str) -> dict:
     changed = [r for r in skill["rules"] if r["source"] == "answer"]
     log.info("learner", "answer.done", f"v{old.get('version')} → v{skill['version']}, changed {[r['id'] for r in changed]}",
              version_before=old.get("version"), version_after=skill["version"], self_check_problems=problems)
-    say = "Got it."
+    same = [(r["condition"], r["actions"]) for r in old.get("rules", [])] == [(r["condition"], r["actions"]) for r in skill["rules"]]
+    say = "Got it. My rules already work that way." if same else "Got it, I updated my rules."
     if changed:
         say = f"Got it: {changed[0]['description'].rstrip('.')}."
     if skill["questions"]:
