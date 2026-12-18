@@ -32,6 +32,7 @@
   let viaPercept = false;
   let joining = false;
   let perceptFailed = false;
+  let perceptAvailable = false; // set from /api/health; no screen picker or lost hold when LiveKit is not configured
   let lkRoom = null;
   let lkMuted = false;
   const LK_SRC = "https://cdn.jsdelivr.net/npm/livekit-client@2.15.14/dist/livekit-client.umd.min.js";
@@ -156,6 +157,7 @@
   async function startPercept() {
     if (viaPercept) return true;
     if (joining) return false;
+    if (!perceptAvailable) return false;
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return false;
     joining = true;
     let micStream = null;
@@ -608,8 +610,8 @@
     if (MODE === "coach" && !started) return;
     if (MODE === "lesson" && !started && !fallback && !perceptFailed) {
       const ok = await startPercept();
-      if (!ok) perceptFailed = true;
-      return;
+      if (ok) return;
+      perceptFailed = true; // fall through: record this hold as usual
     }
     try {
       if (MODE === "lesson" || !fallback) await ensureMic();
@@ -712,6 +714,7 @@
   else wire();
     fetch("/api/health").then(function (res) { return res.json(); }).then(function (data) {
       if (viaPercept || !data || !data.percept || data.percept === "missing") return;
+      perceptAvailable = true;
       document.querySelectorAll("[data-voice='hint']").forEach(function (node) {
         node.textContent = MODE === "lesson"
           ? "Hold SPACE. Lehrling hears you and sees the window you share."
