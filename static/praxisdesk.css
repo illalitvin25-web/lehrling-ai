@@ -1,0 +1,227 @@
+* {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  overflow-x: hidden;
+  background: #008080;
+  color: #000;
+  font-family: Tahoma, "MS Sans Serif", "Segoe UI", sans-serif;
+  font-size: 16px;
+  line-height: 1.2;
+}
+
+.window {
+  width: 100%;
+  max-width: 1280px;
+  margin: 8px auto;
+  border-collapse: separate;
+  border-spacing: 0;
+  background: #d4d0c8;
+  border: 2px solid #fff;
+  border-right-color: #404040;
+  border-bottom-color: #404040;
+}
+
+.titlebar {
+  background: #000080;
+  color: #fff;
+  font-weight: bold;
+  font-size: 18px;
+  padding: 4px 10px;
+}
+
+.menubar, .statusbar {
+  background: #d4d0c8;
+  border-top: 1px solid #fff;
+  border-bottom: 1px solid #808080;
+  padding: 4px 10px;
+  font-size: 16px;
+}
+
+.workspace {
+  padding: 6px 8px;
+  vertical-align: top;
+}
+
+.open-scroll {
+  max-height: 220px;
+  overflow: auto;
+  margin: 0 0 6px;
+}
+
+.open-scroll .block {
+  margin: 0;
+}
+
+.block {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0 0 6px;
+  background: #fff;
+}
+
+.block caption {
+  caption-side: top;
+  text-align: left;
+  font-weight: bold;
+  font-size: 16px;
+  padding: 2px 0 3px;
+  color: #000;
+}
+
+.block th, .block td {
+  border: 1px solid #808080;
+  padding: 2px 6px;
+  text-align: left;
+  vertical-align: middle;
+}
+
+.block th {
+  background: #000080;
+  color: #fff;
+  font-weight: bold;
+}
+
+.block tbody tr:nth-child(even) td {
+  background: #ece9d8;
+}
+
+.form-block td.field {
+  width: 34%;
+  background: #d4d0c8;
+  font-weight: bold;
+}
+
+.form-block td.value {
+  background: #fff;
+}
+
+label {
+  font-weight: bold;
+}
+
+input, select, button {
+  font: inherit;
+  font-size: 16px;
+}
+
+input, select {
+  width: 100%;
+  padding: 4px 6px;
+  border: 2px solid #808080;
+  border-right-color: #fff;
+  border-bottom-color: #fff;
+  background: #fff;
+}
+
+input[readonly] {
+  background: #ece9d8;
+  color: #000;
+}
+
+button {
+  min-height: 32px;
+  padding: 4px 8px;
+  background: #d4d0c8;
+  border: 2px solid #fff;
+  border-right-color: #404040;
+  border-bottom-color: #404040;
+  cursor: pointer;
+}
+
+button:active {
+  border-color: #404040;
+  border-right-color: #fff;
+  border-bottom-color: #fff;
+}
+
+.actions {
+  background: transparent;
+}
+
+.actions td {
+  border: 0;
+  background: transparent;
+  width: 20%;
+}
+
+.actions button {
+  width: 100%;
+}
+
+.status {
+  min-height: 1.15em;
+  margin: 0 0 4px;
+  font-weight: bold;
+  font-size: 16px;
+}
+
+.empty {
+  font-style: italic;
+  background: #fff;
+}
+
+#journal button {
+  min-height: 32px;
+  padding: 2px 10px;
+  font-size: 16px;
+}
+
+.lehrling-widget {
+  max-width: 1280px;
+  margin: 0 auto 12px;
+  padding: 0 8px 8px;
+}
+
+.lehrling-widget .rec {
+  display: inline-block;
+  margin-right: 8px;
+  padding: 2px 8px;
+  background: #a00;
+  color: #fff;
+  font-weight: bold;
+}
+
+.lehrling-widget .chip {
+  display: block;
+  width: 100%;
+  margin: 0 0 6px;
+  text-align: left;
+  white-space: normal;
+}
+
+.lehrling-widget .widget-actions button {
+  margin: 0 6px 6px 0;
+}
+
+@media (max-width: 760px) {
+  html, body {
+    font-size: 18px;
+  }
+
+  .titlebar, .block caption {
+    font-size: 16px;
+  }
+
+  .block th, .block td {
+    padding: 2px 4px;
+  }
+
+  .actions tr, .actions td {
+    display: block;
+    width: 100%;
+  }
+
+  .actions td {
+    margin: 0 0 6px;
+  }
+
+  #journal th, #journal td {
+    font-size: 15px;
+    padding: 4px;
+  }
+}
