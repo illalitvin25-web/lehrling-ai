@@ -17,7 +17,7 @@ Detailed logs: [Dev A](buildlog/dev-a.md) · [Dev B](buildlog/dev-b.md) · [Fron
 
 ## What changed and why
 
-- **Accounting → medicine (13:45, TZ v5 at 13:55).** The spec switched the demo domain to medicine. Accounting and support were removed from the spec. The erp files stay in the repo as proof that the core is domain-free.
+- **Accounting → medicine (decided at 13:40, TZ v5 at 13:55).** Medicine is the stronger case: a mistake is expensive, a doctor's signature is mandatory, and "I don't know, so I ask" is obviously the right behaviour. Accounting and support were removed completely from the spec. The erp files stay in the repo as proof that the core is domain-free.
 - **Mazed postponed.** The Mazed key arrived, but the API was not published (docs "coming soon", no base URL). The TZ then described Mazed as Percept-1 via LiveKit. Dev B built `app/percept_agent.py` with the same 14 tools, but there are no LiveKit credentials, so it never started. The demo uses Grok Voice (`VOICE_PROVIDER=grok`). Mazed can be switched on by environment variables only.
 - **Model choice.** The newest reasoning model was too slow. `grok-4.5` gives 15–70 s per lesson, the fast model about 5 s. The fast answer is accepted only if it passes validation, the self-check, asks a question, and uses a default action the master actually clicked. An early fast-only attempt produced overfitted rules (golden 8–10/12), which is why these checks exist.
 - **Judge rules are placed by code, not by Grok:** right after the reject rules, so a judge's "always go to the doctor" cannot override a hard rejection.
