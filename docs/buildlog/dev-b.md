@@ -68,6 +68,6 @@ Branch `b/dev-b`. Times are Europe/Berlin. `.env` is gitignored and is not in an
 ## 14:07 — Живой xAI: ping, STT, TTS, голосовое hello
 - Сделано: ключ лежит только в `.env` (файл в `.gitignore`). Живые вызовы chat, STT, TTS и `WS /ws/voice`. В `GrokVoice.start` сервер ждёт `session.updated`, прежде чем сказать браузеру «connected»: иначе `response.create` уходит в пустую сессию и ответа нет.
 - Проверка: `chat_json` ping → `{"ok": true}` за 2.1 с, модель `grok-4.5`. TTS «hello» → 16128 байт mp3 за 0.7 с. Этот mp3 в WAV 24 кГц → STT «Hello.» за 0.3 с. `/api/health`: `grok_text=ok`, `stt=ok`, `tts=ok`, `voice_provider=grok`. `/ws/voice`: после «hello» пришло 12 аудиокадров, 491040 байт PCM, текст «Hello! I'm Lehrling…», инструмент `get_state`. В логах значения ключа нет.
-- Коммит: вместе с этим исправлением ожидания сессии, ветка `cursor/med-e2e-percept-d4be`.
+- Коммит: `bcb2701` (ветка `cursor/med-e2e-percept-d4be`)
 - Проблемы и решения: первый hello дал 0 байт звука, потому что звук ушёл на 400 мс раньше `session.updated`. Повтор после ожидания готовности — со звуковым ответом.
 - Ключевые запросы к AI-ассистенту: ключ пришёл в чат; в журнал, коммит и PR он не пишется. LiveKit по-прежнему без учётных данных.
