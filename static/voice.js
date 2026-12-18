@@ -3,8 +3,8 @@
 //   <script src="/static/voice.js" data-mode="coach"></script>
 // Start voice (coach) or the first hold (lesson) joins the LiveKit room as
 // "coach": microphone plus a screen share so Percept can see the desk.
-// SPACE mutes. If the room token fails, coach falls back to /ws/voice and
-// lesson falls back to a WAV posted to /api/voice/transcribe.
+// SPACE mutes. When Percept is configured, a failed join stays on Mazed.
+// Grok /ws/voice and the lesson WAV path run only when LiveKit is not configured.
 // coach fallback: Space or the PTT button streams PCM16 at 24 kHz. Playback
 // is a gapless buffer queue. If the socket fails, Web Speech posts
 // /api/voice/fallback and speaks /api/voice/tts or speechSynthesis.
@@ -154,6 +154,20 @@
     }
   }
 
+  function askForAgentWindow() {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) return Promise.resolve(null);
+    const plain = { video: { frameRate: 15, width: 1280, height: 720 }, audio: false };
+    const windowsOnly = {
+      video: { displaySurface: "window", frameRate: 15, width: 1280, height: 720 },
+      audio: false,
+      selfBrowserSurface: "exclude",
+      monitorTypeSurfaces: "exclude",
+    };
+    return navigator.mediaDevices.getDisplayMedia(windowsOnly).catch(function () {
+      return navigator.mediaDevices.getDisplayMedia(plain);
+    }).catch(function () { return null; });
+  }
+
   async function startPercept() {
     if (viaPercept) return true;
     if (joining) return false;
@@ -168,12 +182,7 @@
         audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true },
         video: false,
       });
-      const screenPromise = navigator.mediaDevices.getDisplayMedia
-        ? navigator.mediaDevices.getDisplayMedia({
-            video: { frameRate: 15, width: 1280, height: 720 },
-            audio: false,
-          }).catch(function () { return null; })
-        : Promise.resolve(null);
+      const screenPromise = askForAgentWindow();
       micStream = await micPromise;
       screenStream = await screenPromise;
       const res = await fetch("/api/voice/livekit_token");
@@ -213,9 +222,10 @@
       room.on(LK.RoomEvent.Disconnected, function () {
         if (!viaPercept) return;
         teardownPercept();
-        setProvider("grok");
-        remember("error", "Percept room closed");
-        if (MODE === "coach") startLocal();
+        started = false;
+        setProvider("mazed");
+        setStatus("ready");
+        remember("error", "Mazed room closed. Press Start voice again.");
       });
       await room.connect(payload.url, payload.token);
       try { await room.startAudio(); } catch (err) { report("audio playback locked"); }
@@ -504,10 +514,33 @@
     }
   }
 
+  async function refreshPercept() {
+    try {
+      const res = await fetch("/api/health");
+      if (!res.ok) return false;
+      const data = await res.json();
+      if (data && (data.percept === "configured" || data.percept === "ready")) {
+        perceptAvailable = true;
+        if (!viaPercept) setProvider("mazed");
+        return true;
+      }
+    } catch (err) { /* leave the current provider */ }
+    return false;
+  }
+
   async function startVoice() {
-    if (viaPercept || joining || started) return;
-    if (await startPercept()) return;
-    perceptFailed = true;
+    if (viaPercept || joining) return;
+    if (!perceptAvailable) await refreshPercept();
+    if (perceptAvailable) {
+      const ok = await startPercept();
+      if (!ok) {
+        setProvider("mazed");
+        setStatus("ready");
+        remember("error", "Mazed did not join. Press Start voice again.");
+      }
+      return;
+    }
+    if (started) return;
     return startLocal();
   }
 
@@ -609,9 +642,16 @@
     }
     if (MODE === "coach" && !started) return;
     if (MODE === "lesson" && !started && !fallback && !perceptFailed) {
-      const ok = await startPercept();
-      if (ok) return;
-      perceptFailed = true; // fall through: record this hold as usual
+      if (!perceptAvailable) await refreshPercept();
+      if (perceptAvailable) {
+        const ok = await startPercept();
+        if (!ok) {
+          setProvider("mazed");
+          setStatus("ready");
+          remember("error", "Mazed did not join. Hold SPACE again.");
+        }
+        return;
+      }
     }
     try {
       if (MODE === "lesson" || !fallback) await ensureMic();
@@ -712,14 +752,6 @@
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", wire);
   else wire();
-    fetch("/api/health").then(function (res) { return res.json(); }).then(function (data) {
-      if (viaPercept || !data || !data.percept || data.percept === "missing") return;
-      perceptAvailable = true;
-      document.querySelectorAll("[data-voice='hint']").forEach(function (node) {
-        node.textContent = MODE === "lesson"
-          ? "Hold SPACE. Lehrling hears you and sees the window you share."
-          : "Start voice joins Mazed. SPACE mutes.";
-      });
-    }).catch(function () {});
+    refreshPercept();
     document.documentElement.dataset.voiceMode = MODE;
 })();

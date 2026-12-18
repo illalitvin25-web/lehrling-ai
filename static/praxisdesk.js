@@ -3,6 +3,7 @@
 
   var params = new URLSearchParams(window.location.search);
   var actor = params.get("actor") || "human";
+  if (actor === "agent") document.title = "Lehrling agent";
   var mode = params.get("mode") || "live";
 
   var requestNo = document.getElementById("request-no");

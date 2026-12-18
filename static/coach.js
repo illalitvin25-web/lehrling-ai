@@ -6,6 +6,37 @@
   var liveOpen = true;
   var conversation = {};
   var learnWait = false;
+  var examPassNoted = false;
+  var actionNames = {
+    approved: "Approve refill",
+    appointment: "Book appointment",
+    to_doctor: "Send to doctor",
+    rejected: "Reject"
+  };
+  var sourceLabel = {
+    voice: "from your words",
+    observed: "from what I saw",
+    answer: "from your answer",
+    feedback: "from your explanation",
+    judge: "from the judge"
+  };
+
+  function rememberButtons(domain) {
+    var buttons = domain && domain.terminal_buttons;
+    if (!buttons) return;
+    var next = {};
+    Object.keys(buttons).forEach(function (name) {
+      if (buttons[name]) next[buttons[name]] = name;
+    });
+    actionNames = next;
+  }
+
+  function healthClass(key, value) {
+    var perceptUp = key === "percept" && (value === "ready" || value === "configured");
+    if (okHealth(value) || perceptUp) return " ok";
+    if (value === "untested" || value === "missing" || value == null || value === "") return " untested";
+    return "";
+  }
 
   function setThinking(on) {
     document.getElementById("thinking").hidden = !on;
@@ -111,8 +142,7 @@
     ["grok_text", "grok_voice", "stt", "tts", "executor_window", "db", "percept"].forEach(function (key) {
       var dot = document.createElement("span");
       var value = health[key];
-      var perceptUp = key === "percept" && (value === "ready" || value === "configured");
-      dot.className = "dot" + (okHealth(value) || perceptUp ? " ok" : value === "untested" ? " untested" : "");
+      dot.className = "dot" + healthClass(key, value);
       dot.title = key + ": " + health[key];
       box.appendChild(dot);
     });
@@ -128,10 +158,9 @@
     rules.forEach(function (rule) {
       var card = document.createElement("article");
       card.className = "rule";
-      card.innerHTML = "<strong></strong><small></small><span></span>";
+      card.innerHTML = "<strong></strong><small></small>";
       card.querySelector("strong").textContent = rule.description || rule.id;
-      card.querySelector("small").textContent = rule.condition || "";
-      card.querySelector("span").textContent = rule.source || "";
+      card.querySelector("small").textContent = sourceLabel[rule.source] || "";
       box.appendChild(card);
     });
     var defaults = skill && Array.isArray(skill.default_actions) ? skill.default_actions : [];
@@ -179,6 +208,7 @@
   function renderExam(exam) {
     ensureTiles();
     if (!exam || !exam.total) {
+      examPassNoted = false;
       showExamTeach();
       return;
     }
@@ -195,6 +225,7 @@
     if (!failed) {
       box.hidden = true;
       showExamTeach();
+      noteFullPass(exam);
       return;
     }
     box.hidden = false;
@@ -218,6 +249,19 @@
     box.querySelector(".exp").textContent = "Master expected: " + expected;
     box.querySelector(".why").textContent = "Why: " + ((failed.explanation || []).join(" "));
     showExamTeach();
+    noteFullPass(exam);
+  }
+
+  function noteFullPass(exam) {
+    var full = !!(exam && exam.total && exam.passed === exam.total);
+    if (!full) {
+      examPassNoted = false;
+      return;
+    }
+    if (examPassNoted) return;
+    examPassNoted = true;
+    var score = document.getElementById("exam-score");
+    if (score && score.scrollIntoView) score.scrollIntoView({ block: "center" });
   }
 
   function showExamTeach() {
@@ -247,12 +291,15 @@
   }
 
   function addLive(ev) {
+    var text = ev.text || "";
+    if (text === "Page is ready") return;
     var feed = document.getElementById("live-feed");
     var li = document.createElement("li");
     var kind = ev.kind || "";
     li.className = "kind-" + kind;
-    if (kind === "result") li.className = /fail|✗|error/i.test(ev.text || "") ? "kind-result-bad" : "kind-result-ok";
-    li.textContent = (ev.text || kind);
+    if (kind === "result" && actionNames[text]) text = "Done: " + actionNames[text] + ".";
+    if (kind === "result") li.className = /fail|✗|error/i.test(text) ? "kind-result-bad" : "kind-result-ok";
+    li.textContent = text || kind;
     feed.appendChild(li);
     feed.scrollTop = feed.scrollHeight;
     if (kind === "exam" && ev.case) paintTile(ev.case, ev.pass !== false && !/✗/.test(ev.text || ""), !!ev.rechecked);
@@ -270,6 +317,8 @@
     list.innerHTML = "";
     if (proposal && (proposal.changes || proposal.live_changes)) {
       box.hidden = false;
+      var desc = (proposal.rule && proposal.rule.description) || proposal.text || "";
+      document.getElementById("proposal-rule").textContent = desc;
       (proposal.changes || []).forEach(function (change) {
         var li = document.createElement("li");
         var fromBtn = change.from_button || change.from || "";
@@ -331,6 +380,7 @@
       var domainRes = await api("/api/domain");
       if (!domainRes.ok) return;
       var domain = await domainRes.json();
+      rememberButtons(domain);
       var listUrl = (domain.records_api || "/api/praxisdesk/requests") + "?mode=live";
       var listRes = await api(listUrl);
       if (!listRes.ok) return;
@@ -367,7 +417,8 @@
         var li = document.createElement("li");
         if (entry.undone) li.className = "undone";
         var detail = entry.detail || {};
-        li.textContent = (detail.request_no || detail.invoice_no || "") + " · " + (entry.action || "") + " · " + (entry.actor || "");
+        var action = actionNames[entry.action] || entry.action || "";
+        li.textContent = (detail.request_no || detail.invoice_no || "") + " · " + action + " · " + (entry.actor || "");
         if (!entry.undone) {
           var undo = document.createElement("button");
           undo.type = "button";

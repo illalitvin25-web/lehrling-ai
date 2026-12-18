@@ -48,14 +48,15 @@ Only the main rule is warmed in the cache. A spare rule is a live Grok call (~3 
 6. **Start exam** → the agent window clicks 12 cases (~15 s) → **11/12**, C9 red, field table, "I did: Approve refill / Master expected: Reject".
 7. Under the failed case: **Your explanation** → the C9 text → Teach → **12/12**, Geselle (~5 s).
 8. Judge rule: type the main rule → **Propose rule** → card "C12 Approve refill → Send to doctor, Live: 7003 → Send to doctor" → **Accept**.
-9. **7003** → "I will: Send to doctor · because Patients over 75 always go to the doctor" → Approve.
+9. **Start voice.** In the share list pick the window titled **Lehrling agent** (it appears when the exam starts). Say exactly: `Run request 7003.`
+10. The card says "I will: Send to doctor · because Patients over 75 always go to the doctor" → Approve. The feed shows `Done: Send to doctor.`
 
 ## Timing
 
 | Length | What |
 |---|---|
 | **2 min** | Full lesson 5001–5003 → Stop & Learn → answer → exam 11/12 → C9 explanation → 12/12, Geselle. Skip the 7004 lock (step 5) and the judge rule (steps 8–9). |
-| **3 min** | Main version, steps 1–9. |
+| **3 min** | Main version, steps 1–10. Voice is only step 9. |
 | **5 min** | Main + **7002** (a third party asks → Reject, "because …third party…") + **7001** (opioid, controlled: "I've never seen … What should I do?" → in the field under it: `Controlled substances always go to the doctor.` → Send to doctor) + **Undo** (journal row reverted) + **Your own case** (Request no 6001, Age 90 → Send to doctor because of the judge rule). |
 
 ## When something fails
@@ -68,9 +69,14 @@ Only the main rule is warmed in the cache. A spare rule is a live Grok call (~3 
 | Everything broke | `Menu ⋯` → **Reset demo** (< 0.1 s) and start again from the lesson. The cache stays, so the second run is fast. |
 | Server is down | In the terminal: `./run.sh`, wait 5 s, Reset demo. |
 
-## Mazed (Percept-1 via LiveKit)
+## Voice on stage: Mazed (Percept-1)
 
-- **Default: off.** The demo runs on Grok voice. The coach shows `voice · Grok`; `/api/health` → `percept: missing`.
-- **Switch on only if** `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET` are in `.env` (never in git or chat) **and** the full check passed before 16:15: health `percept: configured`, Start voice → share the window, "What did you learn?" and "Run request 7004" answered by voice with a real click.
-- **Which window to share:** the agent's browser window with PraxisDesk (right half, `AGENT_WINDOW`), not the coach and not the whole screen.
-- **Switch off on stage:** clear the three `LIVEKIT_*` lines in `.env`, restart the server (`./run.sh`), reload the coach (F5). It is Grok again: `voice · Grok`, no screen picker. Then Menu ⋯ → Reset demo if needed; the Grok cache stays.
+The spoken agent is Mazed. Grok stays the text brain (rules, exam) and the fallback only when LiveKit is not configured.
+
+Before the run, `.env` on the demo Mac (never in git) has `MAZED_API_KEY` plus `LIVEKIT_URL` (`wss://….livekit.cloud`), `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET`. Restart `./run.sh`. The terminal prints `Stage voice: Mazed Percept`. The coach label is **voice · Mazed** before anyone talks. `/api/health` → `percept: configured`.
+
+1. Leave voice off through the lesson, the exam, and the judge rule. Those steps are buttons and chips, so the Grok cache stays instant.
+2. After Accept, the agent window is already open. **Start voice.** Allow the microphone. In the share list pick **Lehrling agent**, the Playwright window. The coach tab and the whole screen stay out of the list when the browser allows it.
+3. The mic stays open. **SPACE mutes** and unmutes. Say exactly `Run request 7003.` Percept calls the same tool as the button. Then click Approve if it asks. Buttons still work if the room drops.
+
+If the label stays **voice · Grok**, the LiveKit lines are empty or the server was not restarted. Do not start the pitch on Grok voice. Filling the three LiveKit lines and restarting switches it. A failed join stays on Mazed and asks for Start voice again. It does not silently switch to Grok.

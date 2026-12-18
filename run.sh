@@ -15,6 +15,11 @@ if ! grep -qE '^XAI_API_KEY=.+' .env; then
   echo "XAI_API_KEY is empty in .env." >&2
   exit 1
 fi
+if grep -qE '^MAZED_API_KEY=.+' .env && grep -qE '^LIVEKIT_URL=wss://' .env && grep -qE '^LIVEKIT_API_KEY=.+' .env && grep -qE '^LIVEKIT_API_SECRET=.+' .env; then
+  echo "Stage voice: Mazed Percept"
+else
+  echo "Stage voice: Grok. Mazed needs MAZED_API_KEY and LIVEKIT_URL / LIVEKIT_API_KEY / LIVEKIT_API_SECRET in .env." >&2
+fi
 echo "Coach:      http://localhost:8000/coach"
 echo "FinanzDesk: http://localhost:8000/finanzdesk"
 echo "Health:     http://localhost:8000/api/health"
