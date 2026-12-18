@@ -49,3 +49,9 @@
 - Перевірка: policy з новими ключами (Lehrling live → allow False; sandbox через mode_var → allow; Geselle 2900 Book → redirect Send to approval; pending_approval 9000 → allow + confirm); аліаси є; ticket_inputs 3004; recheck 12/12 → Geselle.
 - Знайшов би без цього: (1) повний екзамен на рівні Lehrling блокувався б policy (mode не передається → live); (2) `_policy_view` не бачив `allowed` → реальна робота без жодного обмеження; (3) TypeError через `case=` у executor.run; (4) усі кейси екзамену з action=None (нема `record`).
 - Коміт: «M7/M8: fit policy, exam, store to Dev B executor and tools»
+
+## 13:33 — Перевірка M8 у браузері разом з executor Dev B
+- Зроблено: окреме тестове дерево (main + b/dev-b, не пушилось, після перевірки видалене), сервер на :8001 з `APP_BASE`, навичка — еталонні правила з golden/checks (Grok недоступний без ключа). Питання «не знаю» переформульовано як питання: «I've never seen Category 'Travel' before. What should I do: Book, Send to approval or Reject?».
+- Перевірка (справжні кліки Playwright у вікні агента): `POST /api/tools/start_exam` з правилами уроку → **11/12, провал C9**, ~10 с, uid_checked збігається з кліками Check UID (C5–C8), режим teaching(C9); run_ticket 3004 як Lehrling → «I haven't passed the exam yet.»; з виправленими правилами → **12/12 → Geselle**; run_ticket 3004 → pending_confirm «I will Book, because R3…», режим deciding → decide(true) → рядок booked у Journal; 3002 → Reject за правилом про шахрайство (з підтвердженням, Geselle); 3001 → uncertain «Travel»; undo_last → reverted, streak 0. golden_check 11/12 і 12/12 після зміни.
+- Не перевірено: recheck у браузері окремо (шлях той самий, що в повного екзамену: `_run_live`), teach і learn — потрібен Grok.
+- Коміт: «M3: ask a real question when unsure»

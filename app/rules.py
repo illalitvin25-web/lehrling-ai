@@ -354,16 +354,19 @@ def decide(skill: dict, snapshot: dict, domain: dict, mode: str = "sandbox", qui
     outcome = terminal_buttons.get(terminal) if terminal else None
     uncertain, reason = False, None
     if mode == "live":
+        options = list(terminal_buttons)
+        ask = f" What should I do: {', '.join(options[:-1])} or {options[-1]}?" if len(options) > 1 else ""
         unseen = _unseen(skill or {}, snapshot, domain)
         if unseen and outcome != "rejected":
-            uncertain, reason = True, f"I've never seen {unseen[0]} = {unseen[1]} in the lesson"
+            uncertain, reason = True, f"I've never seen {unseen[0]} '{unseen[1]}' before.{ask}"
         elif terminal_rule == "default":
             oor = _out_of_range(skill or {}, snapshot, domain)
             if oor:
                 uncertain = True
-                reason = f"{oor[0]} {oor[1]:g} is far outside what I saw in the lesson ({oor[2]:g}–{oor[3]:g})"
+                reason = (f"{oor[0]} {oor[1]:g} is far outside what I saw in the lesson "
+                          f"({oor[2]:g} to {oor[3]:g}).{ask}")
         if terminal is None and not uncertain:
-            uncertain, reason = True, "none of my rules gives a final action"
+            uncertain, reason = True, f"None of my rules covers this invoice.{ask}"
 
     actions = intermediate + ([{"op": "click", "name": terminal}] if terminal else [])
     result = {"actions": actions, "terminal": terminal, "outcome": outcome, "terminal_rule": terminal_rule,
