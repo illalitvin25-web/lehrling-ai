@@ -48,6 +48,9 @@ class Settings:
     VOICE_PROVIDER: str = _str("VOICE_PROVIDER", "grok")
     MAZED_API_KEY: str = _str("MAZED_API_KEY")
     MAZED_BASE_URL: str = _str("MAZED_BASE_URL")
+    LIVEKIT_URL: str = _str("LIVEKIT_URL")
+    LIVEKIT_API_KEY: str = _str("LIVEKIT_API_KEY")
+    LIVEKIT_API_SECRET: str = _str("LIVEKIT_API_SECRET")
     DOMAIN: str = _str("DOMAIN", "erp")
     AGENT_WINDOW: tuple[int, int, int, int] = _window(_str("AGENT_WINDOW", "960,0,960,1040"))
     LIVE_STEP_MS: int = _int("LIVE_STEP_MS", 600)
@@ -58,7 +61,7 @@ class Settings:
 
     def secrets(self) -> list[str]:
         """Values that must never appear in logs."""
-        return [s for s in (self.XAI_API_KEY, self.MAZED_API_KEY) if s and len(s) >= 6]
+        return [s for s in (self.XAI_API_KEY, self.MAZED_API_KEY, self.LIVEKIT_API_KEY, self.LIVEKIT_API_SECRET) if s and len(s) >= 6]
 
 
 settings = Settings()

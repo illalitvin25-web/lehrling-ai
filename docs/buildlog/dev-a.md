@@ -31,3 +31,8 @@
 - **Не перевірено:** критерій «Готово» M4 (три прогони уроку з настоящим Grok проходять самоперевірку і питають про рівно 5000) — у main ще нема app/grok.py (Dev B), а в .env нема XAI_API_KEY.
 - Коміт: «M4: prompts, learner with validation, lesson self-check, seen»
 - Проблеми і рішення: подія `say` не має знімка — seen і самоперевірка беруть тільки події зі знімком.
+
+## 13:24 — Інтеграція FE + маршрут фраз
+- Зроблено: злив PR #1 (fe/phase-1, FinanzDesk) і PR #2 (fe/phase-2, рекордер) у main (`gh` не авторизований → злиття через git, PR закриються як злиті); перед пушем у main з'явився коміт TZ про Percept-1/LiveKit → злиття переробив поверх нього. `GET /golden/{name}_phrases.json` у main.py: віддає тільки `*_phrases.json` (ім'я `[a-z0-9-]+`, без `_` і `/`), решта golden → 404. `.env.example` і config.py: LIVEKIT_URL / LIVEKIT_API_KEY / LIVEKIT_API_SECRET (за оновленим M9a), ключі LiveKit додано до вичистки в логах.
+- Перевірка: /finanzdesk → 200, таблиця Open invoices із сервера; /golden/erp_phrases.json → 200; erp_exam.json, erp_invoices.json, checks/…, `erp_exam_phrases`, `..%2F…` → 404. Урок у вбудованому браузері: 1002 → Category IT → фраза-підказка → Send to approval → data/trace.json: fill, fill, say, click зі знімком (усі 9 полів + `Invoice 1002 loaded`); Journal показав рядок human/pending_approval; learner.lesson_tickets на справжньому trace → [(1002, Send to approval)], seen порахувався.
+- Коміт: «M1: serve golden *_phrases.json only; LiveKit env»

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import importlib
+import re
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException, Request
@@ -94,6 +95,17 @@ async def coach_page():
 @app.get(domain.get()["app_path"])
 async def app_page():
     return _page(domain.app_name())
+
+
+@app.get("/golden/{name}_phrases.json")
+async def golden_phrases(name: str):
+    """Only the hint phrases are public; the rest of golden/ (exam, expected answers) never leaves the server."""
+    if not re.fullmatch(r"[a-z0-9-]+", name):
+        raise HTTPException(status_code=404, detail="not found")
+    path = settings.ROOT / "golden" / f"{name}_phrases.json"
+    if not path.is_file():
+        raise HTTPException(status_code=404, detail="not found")
+    return FileResponse(path, media_type="application/json", headers={"Cache-Control": "no-store"})
 
 
 # ---------------------------------------------------------------- state
