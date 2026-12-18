@@ -152,3 +152,7 @@ Reset demo → /coach (вбудований браузер, 1024 px) + окно 
 
 Виправлено під час тестів (rules.py, store.py, domains/*.json): перша версія на 6001 + Dose change питала лише про «Thyroid»; а з Age 90 агент питав би, навіть коли правило судді вже відправляє до лікаря. Тепер `_unseen` повертає всі незнайомі значення (у питанні до двох), незнайоме значення не викликає питання, якщо рішення обережне (`safe_outcomes` у домені: med rejected / to_doctor / appointment, erp rejected / pending_approval); питання режиму teaching для живого чи власного запиту — власна причина агента з rules.decide. Golden: med 11/12 і 12/12, erp 11/12, live-рішення 7001–7004 і 3001–3004 без змін. golden_check: заголовок «ticket» замість «invoice».
 - Коміт: «M3: ask about every unseen value, no question for cautious outcomes; adaptivity tests»
+
+## 15:00 — злиття PR команди
+- Злито: FE `cursor/coach-exam-teach-8a94` (разом з `coach-answer`): поле відповіді на «Lehrling asks» і поле пояснення під провалом іспиту; Dev B `cursor/med-e2e-percept-d4be`: голосова сесія чекає `session.updated`. Емітів відмови / «Should I go ahead?» від Dev B ще нема.
+- Перевірка в коучі: питання про 180 → «Your answer» + Enter → «Got it. My rules already work that way.», режим idle; Start exam → 11/12 (14.7 с) → поле «Why is C9 Reject, not Approve refill?» одразу під провалом → Teach → 12/12 (5.0 с).
