@@ -54,7 +54,7 @@ Only the main rule is warmed in the cache. A spare rule is a live Grok call (~3 
 
 | Length | What |
 |---|---|
-| **2 min** | Lesson 5001 + 5002 (no 5003), no 7004 lock. Stop & Learn → question → answer → exam. **Warning:** without 5003 the exam is **6/12**, and **9/12** after the C9 explanation; no Geselle. Cache is warm for this lesson. If Geselle matters, use the 3-request lesson and drop step 5 and the judge rule instead. |
+| **2 min** | Full lesson 5001–5003 → Stop & Learn → answer → exam 11/12 → C9 explanation → 12/12, Geselle. Skip the 7004 lock (step 5) and the judge rule (steps 8–9). |
 | **3 min** | Main version, steps 1–9. |
 | **5 min** | Main + **7002** (a third party asks → Reject, "because …third party…") + **7001** (opioid, controlled: "I've never seen … What should I do?" → in the field under it: `Controlled substances always go to the doctor.` → Send to doctor) + **Undo** (journal row reverted) + **Your own case** (Request no 6001, Age 90 → Send to doctor because of the judge rule). |
 
