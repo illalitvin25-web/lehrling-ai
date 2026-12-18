@@ -1,0 +1,21 @@
+{
+  "task": "Process incoming supplier invoices", "version": 3,
+  "inputs": ["Invoice no", "Category", "Pay to"],
+  "terminal_actions": ["Book", "Send to approval", "Reject"],
+  "rules": [
+    {"id": "R1", "description": "Above 5000 euros goes to approval",
+     "condition": "num(\"Amount\") > 5000",
+     "actions": [{"op": "click", "name": "Send to approval"}], "source": "voice"},
+    {"id": "R2", "description": "New supplier: check the UID first, then book",
+     "condition": "text(\"Supplier status\") == \"new\"",
+     "actions": [{"op": "click", "name": "Check UID"}, {"op": "click", "name": "Book"}], "source": "voice"},
+    {"id": "R3", "description": "Known supplier, normal amount: book",
+     "condition": "True",
+     "actions": [{"op": "click", "name": "Book"}], "source": "voice"}
+  ],
+  "default_actions": [{"op": "click", "name": "Send to approval"}],
+  "questions": ["Exactly 5000 euros: book it or send it to approval?"],
+  "seen": {"categorical": {"Category": ["Office supplies", "IT", "Consulting"], "Pay to": ["Account on file"], "Supplier status": ["Known", "New"], "Country": ["AT", "DE"]},
+           "numeric": {"Amount": [300, 9000], "Due in days": [14, 30]}},
+  "history": [{"event": "learned", "events": 21}]
+}

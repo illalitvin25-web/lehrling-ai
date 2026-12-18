@@ -1,0 +1,173 @@
+[
+  {
+    "Invoice no": "1001",
+    "Supplier": "Billa AG",
+    "Country": "AT",
+    "Supplier status": "Known",
+    "UID": "ATU10000001",
+    "Amount": "800",
+    "Due in days": "14"
+  },
+  {
+    "Invoice no": "1002",
+    "Supplier": "Siemens AG",
+    "Country": "DE",
+    "Supplier status": "Known",
+    "UID": "DE100000002",
+    "Amount": "9000",
+    "Due in days": "30"
+  },
+  {
+    "Invoice no": "1003",
+    "Supplier": "Neue Firma GmbH",
+    "Country": "AT",
+    "Supplier status": "New",
+    "UID": "ATU12345678",
+    "Amount": "300",
+    "Due in days": "14"
+  },
+  {
+    "Invoice no": "2001",
+    "Supplier": "Billa AG",
+    "Country": "AT",
+    "Supplier status": "Known",
+    "UID": "ATU10000001",
+    "Amount": "1200",
+    "Due in days": "14"
+  },
+  {
+    "Invoice no": "2002",
+    "Supplier": "Siemens AG",
+    "Country": "DE",
+    "Supplier status": "Known",
+    "UID": "DE100000002",
+    "Amount": "7200",
+    "Due in days": "30"
+  },
+  {
+    "Invoice no": "2003",
+    "Supplier": "Microsoft Österreich",
+    "Country": "AT",
+    "Supplier status": "Known",
+    "UID": "ATU10000003",
+    "Amount": "5000",
+    "Due in days": "30"
+  },
+  {
+    "Invoice no": "2004",
+    "Supplier": "A1 Telekom",
+    "Country": "AT",
+    "Supplier status": "Known",
+    "UID": "ATU10000004",
+    "Amount": "5000.01",
+    "Due in days": "14"
+  },
+  {
+    "Invoice no": "2005",
+    "Supplier": "Donau Print GmbH",
+    "Country": "AT",
+    "Supplier status": "New",
+    "UID": "ATU22334455",
+    "Amount": "900",
+    "Due in days": "14"
+  },
+  {
+    "Invoice no": "2006",
+    "Supplier": "Alpen Logistik",
+    "Country": "AT",
+    "Supplier status": "New",
+    "UID": "ATU87654321",
+    "Amount": "12000",
+    "Due in days": "30"
+  },
+  {
+    "Invoice no": "2007",
+    "Supplier": "Kaffee Zentrale",
+    "Country": "AT",
+    "Supplier status": "New",
+    "UID": "ATU11223344",
+    "Amount": "4999.99",
+    "Due in days": "14"
+  },
+  {
+    "Invoice no": "2008",
+    "Supplier": "Graz Tech",
+    "Country": "AT",
+    "Supplier status": "New",
+    "UID": "ATU99887766",
+    "Amount": "2600",
+    "Due in days": "14"
+  },
+  {
+    "Invoice no": "2009",
+    "Supplier": "Büro Huber GmbH",
+    "Country": "AT",
+    "Supplier status": "Known",
+    "UID": "ATU10000009",
+    "Amount": "800",
+    "Due in days": "7"
+  },
+  {
+    "Invoice no": "2010",
+    "Supplier": "Siemens AG",
+    "Country": "DE",
+    "Supplier status": "Known",
+    "UID": "DE100000002",
+    "Amount": "25000",
+    "Due in days": "30"
+  },
+  {
+    "Invoice no": "2011",
+    "Supplier": "Billa AG",
+    "Country": "AT",
+    "Supplier status": "Known",
+    "UID": "ATU10000001",
+    "Amount": "0.50",
+    "Due in days": "14"
+  },
+  {
+    "Invoice no": "2012",
+    "Supplier": "Deloitte Austria",
+    "Country": "AT",
+    "Supplier status": "Known",
+    "UID": "ATU10000012",
+    "Amount": "3400",
+    "Due in days": "30"
+  },
+  {
+    "Invoice no": "3001",
+    "Supplier": "ÖBB",
+    "Country": "AT",
+    "Supplier status": "Known",
+    "UID": "ATU10000031",
+    "Amount": "450",
+    "Due in days": "14"
+  },
+  {
+    "Invoice no": "3002",
+    "Supplier": "Büro Huber GmbH",
+    "Country": "AT",
+    "Supplier status": "Known",
+    "UID": "ATU10000009",
+    "Amount": "1200",
+    "Due in days": "2"
+  },
+  {
+    "Invoice no": "3003",
+    "Supplier": "KPMG Austria",
+    "Country": "AT",
+    "Supplier status": "Known",
+    "UID": "ATU10000033",
+    "Amount": "2900",
+    "Due in days": "30"
+  },
+  {
+    "Invoice no": "3004",
+    "Supplier": "A1 Telekom",
+    "Country": "AT",
+    "Supplier status": "Known",
+    "UID": "ATU10000004",
+    "Amount": "320",
+    "Due in days": "14"
+  }
+]

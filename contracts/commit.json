@@ -1,0 +1,10 @@
+{
+  "POST /api/apps/finanzdesk/commit?actor=agent&mode=sandbox (request)": {"invoice_no": "2009", "supplier": "Büro Huber GmbH", "amount": "800", "category": "Office supplies", "pay_to": "New account from invoice", "action": "rejected", "uid_checked": false},
+  "POST /api/apps/finanzdesk/commit (response)": {"ok": true, "record_id": 17, "log_id": 42, "state": {"invoice_no": "2009", "action": "rejected", "uid_checked": false}},
+  "POST /api/apps/finanzdesk/log (request)": {"invoice_no": "2005", "uid": "ATU22334455", "result": "UID valid", "actor": "agent", "mode": "sandbox"},
+  "GET /api/log?mode=live (response)": {"log": [
+    {"id": 42, "app": "finanzdesk", "mode": "live", "actor": "agent", "action": "pending_approval", "record_id": 17, "undone": false,
+     "created": "2026-12-18T15:02:11", "detail": {"invoice_no": "3003", "supplier": "KPMG Austria", "amount": "2900", "category": "Consulting", "pay_to": "Account on file", "action": "pending_approval", "uid_checked": false}}
+  ]},
+  "POST /api/log/{id}/undo (response)": {"ok": true, "id": 42, "record_id": 17, "status": "reverted"}
+}

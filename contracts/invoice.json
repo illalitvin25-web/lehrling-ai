@@ -1,0 +1,8 @@
+{
+  "GET /api/finanzdesk/invoices/{no}": {"Invoice no": "1001", "Supplier": "Billa AG", "Country": "AT", "Supplier status": "Known", "UID": "ATU10000001", "Amount": "800", "Due in days": "14"},
+  "GET /api/finanzdesk/invoices?mode=live": {"invoices": [{"Invoice no": "1001", "Supplier": "Billa AG", "Country": "AT", "Supplier status": "Known", "UID": "ATU10000001", "Amount": "800", "Due in days": "14"}]},
+  "POST /api/finanzdesk/invoices (request)": {"base": "2001", "Country": "CH", "Amount": "999", "Supplier status": "Known", "Category": "Travel", "Pay to": "Account on file"},
+  "POST /api/finanzdesk/invoices (response)": {"ticket": "9001",
+    "record": {"Invoice no": "9001", "Supplier": "Billa AG", "Country": "CH", "Supplier status": "Known", "UID": "ATU10000001", "Amount": "999", "Due in days": "14"},
+    "inputs": {"Invoice no": "9001", "Category": "Travel", "Pay to": "Account on file"}}
+}

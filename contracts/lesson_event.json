@@ -1,0 +1,6 @@
+[
+  {"t": 1734530000123, "op": "fill", "label": "Category", "value": "IT",
+   "snapshot": {"fields": {"Invoice no": "1002", "Category": "IT", "Supplier": "Siemens AG", "Supplier status": "Known", "Amount": "9000"}, "status": ["Invoice 1002 loaded"]}},
+  {"t": 1734530002400, "op": "click", "name": "Send to approval", "snapshot": {"fields": {}, "status": []}},
+  {"t": 1734530001900, "op": "say", "text": "anything above five thousand euros goes to approval", "source": "stt|webspeech|chip"}
+]

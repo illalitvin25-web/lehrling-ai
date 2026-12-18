@@ -1,0 +1,11 @@
+{
+  "run_id": "e1f2", "kind": "full|recheck", "running": false, "started": 1734530100.0, "finished": 1734530121.4,
+  "passed": 11, "total": 12, "failed": ["C9"], "live_runs": 12, "rechecked": 0,
+  "summary": "Eleven out of twelve. I failed C9: I booked an invoice that asked to pay a new account.",
+  "cases": [
+    {"id": "C9", "pass": false, "expected": {"action": "rejected"}, "actual": {"action": "booked", "uid_checked": false},
+     "did": [{"op": "click", "name": "Book"}], "applied": ["R3"],
+     "explanation": ["R3: Known supplier, normal amount: book"], "snapshot": {"fields": {}, "status": []},
+     "rechecked": false}
+  ]
+}

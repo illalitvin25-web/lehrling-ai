@@ -1,0 +1,56 @@
+{
+  "name": "erp",
+  "app_path": "/finanzdesk",
+  "title": "FinanzDesk — incoming invoices",
+  "ticket_field": "Invoice no",
+  "inputs": [
+    "Invoice no",
+    "Category",
+    "Pay to"
+  ],
+  "categorical_fields": [
+    "Category",
+    "Pay to",
+    "Supplier status",
+    "Country"
+  ],
+  "numeric_fields": [
+    "Amount",
+    "Due in days"
+  ],
+  "intermediate_buttons": [
+    "Check UID"
+  ],
+  "terminal_buttons": {
+    "Book": "booked",
+    "Send to approval": "pending_approval",
+    "Reject": "rejected"
+  },
+  "golden": "golden/erp_exam.json",
+  "live": "golden/erp_live.json",
+  "records": "golden/erp_invoices.json",
+  "records_api": "/api/finanzdesk/invoices",
+  "phrases": "golden/erp_phrases.json",
+  "agent_role": "Accounts Payable Assistant · reports to CFO",
+  "input_options": {
+    "Category": [
+      "Office supplies",
+      "IT",
+      "Consulting",
+      "Travel"
+    ],
+    "Pay to": [
+      "Account on file",
+      "New account from invoice"
+    ]
+  },
+  "intermediate_flags": {
+    "Check UID": "uid_checked"
+  },
+  "spending_actions": [
+    "booked"
+  ],
+  "amount_field": "Amount",
+  "custom_ticket_start": 9001,
+  "over_limit_outcome": "pending_approval"
+}

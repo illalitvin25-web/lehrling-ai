@@ -1,0 +1,16 @@
+{
+  "browser_to_backend": [
+    {"type": "start"},
+    {"type": "ptt_down"},
+    {"type": "audio", "pcm16": "<base64, 24 kHz mono>"},
+    {"type": "ptt_up"},
+    {"type": "stop"}
+  ],
+  "backend_to_browser": [
+    {"type": "audio", "pcm16": "<base64>"},
+    {"type": "agent_text", "text": "..."},
+    {"type": "tool", "name": "decide", "say": "..."},
+    {"type": "status", "session": "connected", "speaking": true},
+    {"type": "error", "text": "..."}
+  ]
+}

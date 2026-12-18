@@ -1,0 +1,2 @@
+{"seq": 41, "ts": 1734530100.2, "kind": "open|fill|read|rule|decision|click|result|wait|ask|exam|level|impact|policy|voice|error",
+ "text": "R1 matched: above 5000, send to approval", "speak": true, "case": "C6", "run_id": "a1b2"}

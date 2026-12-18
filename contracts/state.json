@@ -1,0 +1,9 @@
+{"domain": {"name": "erp", "app_path": "/finanzdesk", "agent_role": "Accounts Payable Assistant · reports to CFO"},
+ "lesson": {"active": false, "events": 21},
+ "skill": {"version": 3, "rules": 5, "questions": 0},
+ "exam": {"passed": 11, "total": 12, "failed": ["C9"], "running": false},
+ "trust": {"level": "Geselle", "streak": 0, "meister_after": 5, "limit_eur": 500},
+ "pending": {"run_id": "a1b2", "ticket": "3004", "action": "Book", "because": ["R3"]},
+ "proposal": {"rule": {"id": "J1", "description": "Consulting invoices above 2000 euros go to approval"}, "changes": [{"case": "C12", "from": "booked", "to": "pending_approval"}]},
+ "conversation": {"mode": "idle|lesson|answering|teaching|confirming_rule|deciding", "question": "...", "case": "C9"},
+ "voice": {"session": "connected|disconnected|fallback", "speaking": false}}

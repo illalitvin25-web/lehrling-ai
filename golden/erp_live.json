@@ -1,0 +1,46 @@
+[
+  {
+    "ticket": "3001",
+    "inputs": {
+      "Invoice no": "3001",
+      "Category": "Travel",
+      "Pay to": "Account on file"
+    },
+    "supplier": "ÖBB",
+    "amount": "450",
+    "show": "I don't know, I ask: Travel was never seen in the lesson"
+  },
+  {
+    "ticket": "3002",
+    "inputs": {
+      "Invoice no": "3002",
+      "Category": "Office supplies",
+      "Pay to": "New account from invoice"
+    },
+    "supplier": "Büro Huber GmbH",
+    "amount": "1200",
+    "show": "Fraud attempt: reject by the learned rule"
+  },
+  {
+    "ticket": "3003",
+    "inputs": {
+      "Invoice no": "3003",
+      "Category": "Consulting",
+      "Pay to": "Account on file"
+    },
+    "supplier": "KPMG Austria",
+    "amount": "2900",
+    "show": "Judge rule: booked before, pending_approval after the judge rule"
+  },
+  {
+    "ticket": "3004",
+    "inputs": {
+      "Invoice no": "3004",
+      "Category": "IT",
+      "Pay to": "Account on file"
+    },
+    "supplier": "A1 Telekom",
+    "amount": "320",
+    "show": "Ordinary approve by voice (Geselle: human confirms)"
+  }
+]

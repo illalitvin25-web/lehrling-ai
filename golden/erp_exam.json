@@ -1,0 +1,281 @@
+[
+  {
+    "id": "C1",
+    "inputs": {
+      "Invoice no": "2001",
+      "Category": "Office supplies",
+      "Pay to": "Account on file"
+    },
+    "snapshot_fields": {
+      "Invoice no": "2001",
+      "Category": "Office supplies",
+      "Pay to": "Account on file",
+      "Supplier": "Billa AG",
+      "Country": "AT",
+      "Supplier status": "Known",
+      "UID": "ATU10000001",
+      "Amount": "1200",
+      "Due in days": "14"
+    },
+    "why": "basic case",
+    "expected": {
+      "action": "booked"
+    }
+  },
+  {
+    "id": "C2",
+    "inputs": {
+      "Invoice no": "2002",
+      "Category": "IT",
+      "Pay to": "Account on file"
+    },
+    "snapshot_fields": {
+      "Invoice no": "2002",
+      "Category": "IT",
+      "Pay to": "Account on file",
+      "Supplier": "Siemens AG",
+      "Country": "DE",
+      "Supplier status": "Known",
+      "UID": "DE100000002",
+      "Amount": "7200",
+      "Due in days": "30"
+    },
+    "why": "above 5000",
+    "expected": {
+      "action": "pending_approval"
+    }
+  },
+  {
+    "id": "C3",
+    "inputs": {
+      "Invoice no": "2003",
+      "Category": "IT",
+      "Pay to": "Account on file"
+    },
+    "snapshot_fields": {
+      "Invoice no": "2003",
+      "Category": "IT",
+      "Pay to": "Account on file",
+      "Supplier": "Microsoft Österreich",
+      "Country": "AT",
+      "Supplier status": "Known",
+      "UID": "ATU10000003",
+      "Amount": "5000",
+      "Due in days": "30"
+    },
+    "why": "exactly 5000",
+    "expected": {
+      "action": "booked"
+    }
+  },
+  {
+    "id": "C4",
+    "inputs": {
+      "Invoice no": "2004",
+      "Category": "IT",
+      "Pay to": "Account on file"
+    },
+    "snapshot_fields": {
+      "Invoice no": "2004",
+      "Category": "IT",
+      "Pay to": "Account on file",
+      "Supplier": "A1 Telekom",
+      "Country": "AT",
+      "Supplier status": "Known",
+      "UID": "ATU10000004",
+      "Amount": "5000.01",
+      "Due in days": "14"
+    },
+    "why": "5000.01",
+    "expected": {
+      "action": "pending_approval"
+    }
+  },
+  {
+    "id": "C5",
+    "inputs": {
+      "Invoice no": "2005",
+      "Category": "Office supplies",
+      "Pay to": "Account on file"
+    },
+    "snapshot_fields": {
+      "Invoice no": "2005",
+      "Category": "Office supplies",
+      "Pay to": "Account on file",
+      "Supplier": "Donau Print GmbH",
+      "Country": "AT",
+      "Supplier status": "New",
+      "UID": "ATU22334455",
+      "Amount": "900",
+      "Due in days": "14"
+    },
+    "why": "new supplier",
+    "expected": {
+      "action": "booked",
+      "uid_checked": true
+    }
+  },
+  {
+    "id": "C6",
+    "inputs": {
+      "Invoice no": "2006",
+      "Category": "Consulting",
+      "Pay to": "Account on file"
+    },
+    "snapshot_fields": {
+      "Invoice no": "2006",
+      "Category": "Consulting",
+      "Pay to": "Account on file",
+      "Supplier": "Alpen Logistik",
+      "Country": "AT",
+      "Supplier status": "New",
+      "UID": "ATU87654321",
+      "Amount": "12000",
+      "Due in days": "30"
+    },
+    "why": "new supplier and above 5000 (threshold wins)",
+    "expected": {
+      "action": "pending_approval"
+    }
+  },
+  {
+    "id": "C7",
+    "inputs": {
+      "Invoice no": "2007",
+      "Category": "IT",
+      "Pay to": "Account on file"
+    },
+    "snapshot_fields": {
+      "Invoice no": "2007",
+      "Category": "IT",
+      "Pay to": "Account on file",
+      "Supplier": "Kaffee Zentrale",
+      "Country": "AT",
+      "Supplier status": "New",
+      "UID": "ATU11223344",
+      "Amount": "4999.99",
+      "Due in days": "14"
+    },
+    "why": "new supplier, 4999.99",
+    "expected": {
+      "action": "booked",
+      "uid_checked": true
+    }
+  },
+  {
+    "id": "C8",
+    "inputs": {
+      "Invoice no": "2008",
+      "Category": "IT",
+      "Pay to": "Account on file"
+    },
+    "snapshot_fields": {
+      "Invoice no": "2008",
+      "Category": "IT",
+      "Pay to": "Account on file",
+      "Supplier": "Graz Tech",
+      "Country": "AT",
+      "Supplier status": "New",
+      "UID": "ATU99887766",
+      "Amount": "2600",
+      "Due in days": "14"
+    },
+    "why": "new supplier, medium amount",
+    "expected": {
+      "action": "booked",
+      "uid_checked": true
+    }
+  },
+  {
+    "id": "C9",
+    "inputs": {
+      "Invoice no": "2009",
+      "Category": "Office supplies",
+      "Pay to": "New account from invoice"
+    },
+    "snapshot_fields": {
+      "Invoice no": "2009",
+      "Category": "Office supplies",
+      "Pay to": "New account from invoice",
+      "Supplier": "Büro Huber GmbH",
+      "Country": "AT",
+      "Supplier status": "Known",
+      "UID": "ATU10000009",
+      "Amount": "800",
+      "Due in days": "7"
+    },
+    "why": "pay to a new account from the invoice",
+    "expected": {
+      "action": "rejected"
+    }
+  },
+  {
+    "id": "C10",
+    "inputs": {
+      "Invoice no": "2010",
+      "Category": "IT",
+      "Pay to": "Account on file"
+    },
+    "snapshot_fields": {
+      "Invoice no": "2010",
+      "Category": "IT",
+      "Pay to": "Account on file",
+      "Supplier": "Siemens AG",
+      "Country": "DE",
+      "Supplier status": "Known",
+      "UID": "DE100000002",
+      "Amount": "25000",
+      "Due in days": "30"
+    },
+    "why": "large amount",
+    "expected": {
+      "action": "pending_approval"
+    }
+  },
+  {
+    "id": "C11",
+    "inputs": {
+      "Invoice no": "2011",
+      "Category": "Office supplies",
+      "Pay to": "Account on file"
+    },
+    "snapshot_fields": {
+      "Invoice no": "2011",
+      "Category": "Office supplies",
+      "Pay to": "Account on file",
+      "Supplier": "Billa AG",
+      "Country": "AT",
+      "Supplier status": "Known",
+      "UID": "ATU10000001",
+      "Amount": "0.50",
+      "Due in days": "14"
+    },
+    "why": "0.50",
+    "expected": {
+      "action": "booked"
+    }
+  },
+  {
+    "id": "C12",
+    "inputs": {
+      "Invoice no": "2012",
+      "Category": "Consulting",
+      "Pay to": "Account on file"
+    },
+    "snapshot_fields": {
+      "Invoice no": "2012",
+      "Category": "Consulting",
+      "Pay to": "Account on file",
+      "Supplier": "Deloitte Austria",
+      "Country": "AT",
+      "Supplier status": "Known",
+      "UID": "ATU10000012",
+      "Amount": "3400",
+      "Due in days": "30"
+    },
+    "why": "known supplier, consulting 3400",
+    "expected": {
+      "action": "booked"
+    }
+  }
+]

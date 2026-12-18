@@ -1,0 +1,4 @@
+{"id": "C9", "inputs": {"Invoice no": "2009", "Category": "Office supplies", "Pay to": "New account from invoice"},
+ "snapshot_fields": {"Invoice no": "2009", "Category": "Office supplies", "Pay to": "New account from invoice", "Supplier": "Büro Huber GmbH",
+   "Country": "AT", "Supplier status": "Known", "UID": "ATU10000009", "Amount": "800", "Due in days": "7"},
+ "why": "pay to a new account from the invoice", "expected": {"action": "rejected"}}

@@ -1,0 +1,169 @@
+# Contracts — Lehrling
+
+TZ.md section 6 is the law. Files in this folder are examples of every JSON shape.
+Change only with 👍 from Dev A and Dev B, after Frontend has read it (TZ rule 0.4).
+
+| File | What |
+|---|---|
+| `lesson_event.json` | `POST /api/lesson/event` bodies (6.2) |
+| `skill.json` | `data/skill.json` (6.3) |
+| `exam_case.json` | one case of `golden/erp_exam.json` (6.4) |
+| `exam_result.json` | `GET /api/exam/last` (6.4 + summary) |
+| `stream_event.json` | one SSE event of `GET /api/stream` (6.5) |
+| `state.json` | `GET /api/state` (6.6) |
+| `tool_result.json` | `POST /api/tools/{name}` → always has `say` (6.7) |
+| `voice_ws.json` | `WS /ws/voice` messages (6.8) |
+| `invoice.json` | `GET/POST /api/finanzdesk/invoices…` (6.9) — record keys are the field labels |
+| `commit.json` | `POST /api/apps/{app}/commit`, `/log`, `GET /api/log`, undo (6.9) |
+| `log_line.json` | one technical log line (6.10) |
+| `health.json` | `GET /api/health` (6.10) |
+
+`domains/erp.json` = 6.1 plus helper keys the engine needs to stay domain-free:
+`input_options` (select values), `intermediate_flags` (`Check UID` → `uid_checked` in the commit state),
+`spending_actions` (outcomes the money limit applies to), `amount_field`, `over_limit_outcome`, `custom_ticket_start`.
+
+---
+
+## Python signatures (Dev A modules, for Dev B)
+
+All in package `app`. `async` marked explicitly; everything else is sync and fast (safe inside the event loop).
+
+### app.logs — use everywhere, no `print`
+```python
+from app.logs import log, run_context, new_id
+log.info(component, event, msg, **data)        # request_id/run_id/case/duration_ms in data go to the top level of the line
+log.warn(component, event, msg, **data)
+log.error(component, event, msg, exc=None, **data)   # exc → data.traceback
+with run_context(run_id="a1b2", case="C9"): ...  # every log line inside carries run_id/case
+new_id("r") -> "r-7f3a"
+```
+
+### app.config
+```python
+from app.config import settings   # XAI_API_KEY, GROK_MODEL, GROK_MODEL_FAST, VOICE_MODEL, VOICE_ID, VOICE_PROVIDER,
+                                  # MAZED_API_KEY, MAZED_BASE_URL, DOMAIN, AGENT_WINDOW (x, y, w, h), LIVE_STEP_MS,
+                                  # EXAM_FIRST_STEP_MS, EXAM_STEP_MS, GESELLE_LIMIT_EUR, MEISTER_AFTER, ROOT, DATA_DIR
+```
+
+### app.domain
+```python
+domain.get() -> dict                       # domains/$DOMAIN.json
+domain.get_record(no: str) -> dict | None  # label-keyed record (golden + judge's own cases 9xxx)
+domain.ticket_inputs(ticket: str) -> dict | None   # inputs for run_ticket: from golden/erp_live.json or a judge's own case
+domain.outcome(button: str) -> str | None  # "Book" -> "booked"
+domain.button_for(outcome: str) -> str | None      # "pending_approval" -> "Send to approval"
+```
+
+### app.events
+```python
+events.emit(kind, text, speak=False, **extra) -> dict   # extra: case=, run_id=, …; also writes a log line "stream.<kind>"
+events.subscribe() -> asyncio.Queue                       # every new event dict is put into the queue
+events.unsubscribe(q) -> None
+```
+
+### app.store — state, conversation mode, lesson trace
+```python
+store.get_mode() -> str                  # idle | lesson | answering | teaching | confirming_rule | deciding
+store.set_mode(mode, **ctx) -> None      # ctx: question=, case= (replaces conversation context)
+store.get_conversation() -> dict         # {"mode", "question", "case"}
+store.set_pending(p: dict | None)        # {"run_id", "ticket", "action", "because"}
+store.get_pending() -> dict | None
+store.set_proposal(p: dict | None) ; store.get_proposal()
+store.set_voice(session=None, speaking=None)   # for voice_relay: "connected|disconnected|fallback"
+store.get_state() -> dict                # GET /api/state (6.6)
+store.load_skill() -> dict | None ; store.save_skill(skill) -> None
+store.lesson_start() ; store.lesson_stop() ; store.lesson_status() -> {"active", "events"}
+store.lesson_add(event: dict) -> bool    # 6.2 event; for STT/add_comment: {"op": "say", "text": …, "source": "stt|webspeech|chip"}
+store.load_trace() -> list
+```
+
+### app.rules
+```python
+rules.validate(cond: str) -> list[str]                 # [] = valid
+rules.evaluate(cond: str, snapshot: dict) -> bool      # raises rules.RuleError
+rules.decide(skill: dict, snapshot: dict, domain: dict, mode: str) -> dict
+# snapshot = {"fields": {label: value}, "status": [texts]}; mode = "live" | "sandbox"
+# -> {"actions": [{"op": "click", "name": "Check UID"}, {"op": "click", "name": "Book"}],  # intermediate (rule order, no dups), terminal last
+#     "terminal": "Book",              # button name, or None
+#     "outcome": "booked",             # extra: domain.terminal_buttons[terminal]
+#     "terminal_rule": "R2",           # or "default"
+#     "applied": ["R2", "R3"],         # every matching rule, in order
+#     "explanation": ["R2: New supplier: check the UID first, then book"],
+#     "uncertain": False, "uncertain_reason": None}   # uncertain only in mode="live"
+```
+
+### app.policy (M7) — executor calls it before the terminal click
+```python
+policy.check(level: str, terminal: str, snapshot: dict, mode: str = "live") -> dict
+# -> {"allowed": bool, "needs_confirm": bool, "terminal": "<button to press, may be redirected>",
+#     "blocked_reason": str | None, "say": str}
+# sandbox: always allowed, no confirm. Lehrling live: not allowed. Geselle: allowed + needs_confirm;
+# Book above GESELLE_LIMIT_EUR → terminal redirected to "Send to approval". Meister: autonomous, limit ×5.
+```
+
+### app.trust (M8)
+```python
+trust.get() -> {"level", "streak", "meister_after", "limit_eur"}
+trust.on_exam(passed: int, total: int) -> dict   # all passed → Geselle (emit level, speak)
+trust.on_confirm() -> dict                        # decide(true): streak+1, ≥ MEISTER_AFTER → Meister
+trust.on_reject() -> dict                         # decide(false): streak 0, Meister → Geselle
+trust.on_undo() -> dict                           # same as on_reject
+```
+
+### app.learner (M4) + app.impact (M5) — they set conversation.mode themselves (table 6.5)
+```python
+await learner.learn() -> {"say", "skill", "questions"}            # stop_and_learn: data/trace.json → Grok → skill
+await learner.answer(text) -> {"say", "skill", "questions"}       # answer_question
+await learner.teach(text, case=None) -> {"say", "skill", "rule", "rerun": ticket | None}
+#   case = exam case id ("C9") or live ticket ("3001"); None → conversation.case.
+#   rerun: if the lesson came from a live "I don't know" → tools.py calls run_ticket(rerun) right away.
+await learner.add_rule(text) -> {"say", "proposal" | None, "question" | None}
+await learner.confirm_rule(approve: bool) -> {"say", "skill", "recheck"}
+impact.impact(old_skill, new_skill, cases) -> [{"case": "C12", "from": "booked", "to": "pending_approval"}]
+```
+
+### app.exam (M8)
+```python
+exam.start() -> {"say", "run_id"}            # start_exam: background asyncio task, returns at once
+await exam.run() -> dict                      # full exam in the browser (exam_result.json)
+await exam.recheck(cases: list[str]) -> dict  # listed cases live, the rest via rules.decide on snapshot_fields
+exam.last() -> dict | None                    # GET /api/exam/last
+exam.is_running() -> bool
+await exam.wait_done(timeout=30) -> bool      # run_ticket waits for the exam instead of 409
+```
+
+### app.db
+```python
+db.commit_record(app, mode, actor, state) -> (record_id, log_id)
+db.add_log(app, mode, actor, action, detail, record_id=None) -> log_id
+db.list_log(mode=None) -> list[dict]
+db.undo(log_id) -> dict                         # record → "reverted", log.undone = 1
+db.last_log(actor="agent", mode="live") -> dict | None   # for undo_last
+db.reset(mode=None)
+```
+
+---
+
+## What Dev A needs from Dev B (signatures Dev A codes against)
+```python
+# app/grok.py
+await grok.chat_json(kind: str, system: str, payload: dict, fast: bool = False) -> dict   # raises grok.GrokUnavailable
+await grok.transcribe(wav_bytes: bytes) -> str
+await grok.tts(text: str) -> bytes
+await grok.health_text() / health_stt() / health_tts() -> "ok" | "error: …"   # /api/health, cached 60 s inside
+
+# app/executor.py
+await executor.start() ; await executor.shutdown() ; executor.is_open() -> bool
+await executor.run(inputs: dict, mode: str, step_ms: int, stop_before_terminal: bool, case: str | None = None) -> dict
+# -> {"run_id", "status": "done|pending|uncertain|blocked|error",
+#     "decision": <rules.decide result>, "snapshot": {"fields", "status"},
+#     "did": [{"op": "click", "name": "Check UID"}, …],          # what was really clicked
+#     "record": <commit state from the /commit response> | None,  # {"invoice_no", "action", "uid_checked", …}
+#     "say": str}
+await executor.confirm(run_id: str, approve: bool) -> dict   # same shape
+
+# app/tools.py and app/voice_relay.py
+tools.router        # FastAPI APIRouter: POST /api/tools/{name}, POST /api/voice/transcribe|tts|fallback
+voice_relay.router  # FastAPI APIRouter: WS /ws/voice
+voice_relay.health() -> "ok" | "untested" | "error: …"
+```

@@ -1,0 +1,4 @@
+{"ts": "2026-12-18T13:31:07.412+01:00", "seq": 1842, "level": "INFO|WARN|ERROR",
+ "component": "api|grok|stt|tts|voice|executor|rules|learner|impact|exam|trust|policy|tools|store|client",
+ "event": "grok.call.done", "msg": "learn ok, 5 rules", "request_id": "r-7f3a", "run_id": "a1b2",
+ "case": "C9", "duration_ms": 8312, "data": {"kind": "learn", "model": "…", "cache_hit": false, "tokens_in": 4210, "tokens_out": 640}}

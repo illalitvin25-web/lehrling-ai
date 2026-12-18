@@ -1,0 +1,1 @@
+{"POST /api/tools/run_ticket {\"ticket\": \"3004\"}": {"say": "I would book invoice 3004 because of R3. Should I go ahead?", "status": "pending", "run_id": "a1b2"}}
