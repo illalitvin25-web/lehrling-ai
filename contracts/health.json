@@ -1,3 +1,3 @@
 {"ok": true, "grok_text": "ok|error: …", "grok_voice": "ok|untested|error: …", "stt": "ok|…", "tts": "ok|…",
  "executor_window": "open|closed", "db": "ok", "domain": "erp", "golden_cases": 12, "cache_entries": 37,
- "log_file": "data/logs/run-…jsonl", "voice_provider": "grok"}
+ "log_file": "data/logs/run-…jsonl", "voice_provider": "grok", "percept": "missing|configured|ready"}

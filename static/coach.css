@@ -61,6 +61,9 @@ body { padding: 12px; }
   margin: 4px 4px 0 0;
 }
 .ptt { min-height: 64px; min-width: 180px; font-size: 20px; background: #16343a; border-color: var(--agent); }
+[data-voice="provider"] { margin: 0 0 6px; color: var(--agent); font-weight: 700; }
+[data-voice="preview"] { display: block; width: 100%; max-height: 180px; margin-top: 8px; background: #000; border-radius: 8px; object-fit: contain; }
+[data-voice="preview"][hidden] { display: none; }
 
 h2 { margin: 0 0 8px; font-size: 18px; }
 .feed { list-style: none; padding: 0; margin: 8px 0 0; max-height: 240px; overflow: auto; }

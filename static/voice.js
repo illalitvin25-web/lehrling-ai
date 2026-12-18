@@ -1,11 +1,13 @@
 // Lehrling voice. Frontend includes exactly one of:
 //   <script src="/static/voice.js" data-mode="lesson"></script>
 //   <script src="/static/voice.js" data-mode="coach"></script>
-// lesson: hold Space (when focus is not an input/select/textarea) or the mic
-// button, release, POST the WAV to /api/voice/transcribe.
-// coach: Start voice opens /ws/voice; Space or the PTT button streams PCM16
-// at 24 kHz. Playback is a gapless buffer queue. If the socket fails, Web
-// Speech posts /api/voice/fallback and speaks /api/voice/tts or speechSynthesis.
+// Start voice (coach) or the first hold (lesson) joins the LiveKit room as
+// "coach": microphone plus a screen share so Percept can see the desk.
+// SPACE mutes. If the room token fails, coach falls back to /ws/voice and
+// lesson falls back to a WAV posted to /api/voice/transcribe.
+// coach fallback: Space or the PTT button streams PCM16 at 24 kHz. Playback
+// is a gapless buffer queue. If the socket fails, Web Speech posts
+// /api/voice/fallback and speaks /api/voice/tts or speechSynthesis.
 (function () {
   const script = document.currentScript;
   const MODE = (script && script.dataset && script.dataset.mode) || "coach";
@@ -27,6 +29,227 @@
   const lessonParts = [];
   const lines = [];
   let recognition = null;
+  let viaPercept = false;
+  let joining = false;
+  let perceptFailed = false;
+  let lkRoom = null;
+  let lkMuted = false;
+  const LK_SRC = "https://cdn.jsdelivr.net/npm/livekit-client@2.15.14/dist/livekit-client.umd.min.js";
+
+  function loadLivekit() {
+    if (window.LivekitClient) return Promise.resolve(window.LivekitClient);
+    return new Promise(function (resolve, reject) {
+      const script = document.createElement("script");
+      script.src = LK_SRC;
+      script.onload = function () {
+        if (window.LivekitClient) resolve(window.LivekitClient);
+        else reject(new Error("livekit-client did not load"));
+      };
+      script.onerror = function () { reject(new Error("livekit-client failed to load")); };
+      document.head.appendChild(script);
+    });
+  }
+
+  function stopStream(stream) {
+    if (!stream) return;
+    stream.getTracks().forEach(function (track) {
+      try { track.stop(); } catch (err) { /* already stopped */ }
+    });
+  }
+
+  function previewEl() {
+    let node = document.querySelector("[data-voice='preview']");
+    if (node) return node;
+    node = document.createElement("video");
+    node.setAttribute("data-voice", "preview");
+    node.autoplay = true;
+    node.muted = true;
+    node.playsInline = true;
+    node.hidden = true;
+    const widget = document.querySelector("[data-lehrling-widget]") || document.body;
+    widget.appendChild(node);
+    return node;
+  }
+
+  function setProvider(name) {
+    document.documentElement.dataset.voiceProvider = name;
+    const label = name === "mazed" ? "voice · Mazed" : "voice · Grok";
+    document.querySelectorAll("[data-voice='provider']").forEach(function (node) {
+      node.textContent = label;
+    });
+    document.querySelectorAll("[data-voice='hint']").forEach(function (node) {
+      if (name === "mazed") node.textContent = "SPACE mutes. The shared window is what Lehrling sees.";
+      else node.textContent = MODE === "lesson" ? "Hold SPACE and explain why" : "hold SPACE";
+    });
+    document.querySelectorAll("[data-voice='ptt'], [data-voice='mic']").forEach(function (button) {
+      if (name === "mazed") button.textContent = lkMuted ? "Unmute" : "Mute";
+      else if (button.getAttribute("data-voice") === "mic") button.textContent = "Microphone";
+      else button.textContent = "Hold to talk";
+    });
+    document.querySelectorAll("[data-voice='screen']").forEach(function (button) {
+      button.hidden = name !== "mazed";
+    });
+  }
+
+  function teardownPercept() {
+    viaPercept = false;
+    lkMuted = false;
+    const room = lkRoom;
+    lkRoom = null;
+    if (room) {
+      try { room.disconnect(); } catch (err) { /* already gone */ }
+    }
+    document.querySelectorAll("audio[data-percept-audio]").forEach(function (el) { el.remove(); });
+    const preview = document.querySelector("[data-voice='preview']");
+    if (preview) {
+      preview.srcObject = null;
+      preview.hidden = true;
+    }
+  }
+
+  async function toggleMute() {
+    if (!lkRoom) return;
+    lkMuted = !lkMuted;
+    try {
+      await lkRoom.localParticipant.setMicrophoneEnabled(!lkMuted);
+    } catch (err) {
+      report(err && err.message ? err.message : err);
+    }
+    setProvider("mazed");
+    setStatus(lkMuted ? "muted" : "listening");
+  }
+
+  async function shareScreen() {
+    if (!lkRoom) {
+      const ok = await startPercept();
+      if (!ok || !lkRoom) return;
+    }
+    const LK = window.LivekitClient;
+    if (!LK) return;
+    try {
+      const on = lkRoom.localParticipant.isScreenShareEnabled;
+      if (on) {
+        await lkRoom.localParticipant.setScreenShareEnabled(false);
+        const preview = document.querySelector("[data-voice='preview']");
+        if (preview) {
+          preview.srcObject = null;
+          preview.hidden = true;
+        }
+        return;
+      }
+      await lkRoom.localParticipant.setScreenShareEnabled(true, {
+        audio: false,
+        resolution: { width: 1280, height: 720, frameRate: 15 },
+      });
+      const pub = lkRoom.localParticipant.getTrackPublication(LK.Track.Source.ScreenShare);
+      const preview = previewEl();
+      if (pub && pub.track && pub.track.mediaStreamTrack) {
+        preview.srcObject = new MediaStream([pub.track.mediaStreamTrack]);
+        preview.hidden = false;
+      }
+    } catch (err) {
+      report(err && err.message ? err.message : err);
+      remember("error", "screen share off");
+    }
+  }
+
+  async function startPercept() {
+    if (viaPercept) return true;
+    if (joining) return false;
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return false;
+    joining = true;
+    let micStream = null;
+    let screenStream = null;
+    let room = null;
+    try {
+      const micPromise = navigator.mediaDevices.getUserMedia({
+        audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+        video: false,
+      });
+      const screenPromise = navigator.mediaDevices.getDisplayMedia
+        ? navigator.mediaDevices.getDisplayMedia({
+            video: { frameRate: 15, width: 1280, height: 720 },
+            audio: false,
+          }).catch(function () { return null; })
+        : Promise.resolve(null);
+      micStream = await micPromise;
+      screenStream = await screenPromise;
+      const res = await fetch("/api/voice/livekit_token");
+      if (!res.ok) throw new Error("percept token " + res.status);
+      const payload = await res.json();
+      const LK = await loadLivekit();
+      room = new LK.Room({ adaptiveStream: true, dynacast: true });
+      room.on(LK.RoomEvent.TrackSubscribed, function (track) {
+        if (track.kind !== LK.Track.Kind.Audio) return;
+        const el = track.attach();
+        el.autoplay = true;
+        el.setAttribute("data-percept-audio", "1");
+        document.body.appendChild(el);
+        el.play().catch(function () {});
+      });
+      room.on(LK.RoomEvent.TrackUnsubscribed, function (track) {
+        track.detach().forEach(function (el) { el.remove(); });
+      });
+      room.on(LK.RoomEvent.TranscriptionReceived, function (segments, participant) {
+        const finals = (segments || []).filter(function (segment) { return segment && segment.final && segment.text; });
+        if (!finals.length) return;
+        const text = finals.map(function (segment) { return segment.text; }).join(" ").trim();
+        if (!text) return;
+        const identity = participant && participant.identity ? participant.identity : "";
+        const who = identity.indexOf("percept") === 0 ? "agent" : "you";
+        remember(who, text);
+      });
+      room.on(LK.RoomEvent.ActiveSpeakersChanged, function (speakers) {
+        if (!viaPercept) return;
+        if (lkMuted) {
+          setStatus("muted");
+          return;
+        }
+        const remote = (speakers || []).some(function (person) { return person && !person.isLocal; });
+        setStatus(remote ? "speaking" : "listening");
+      });
+      room.on(LK.RoomEvent.Disconnected, function () {
+        if (!viaPercept) return;
+        teardownPercept();
+        setProvider("grok");
+        remember("error", "Percept room closed");
+        if (MODE === "coach") startLocal();
+      });
+      await room.connect(payload.url, payload.token);
+      try { await room.startAudio(); } catch (err) { report("audio playback locked"); }
+      const micTrack = new LK.LocalAudioTrack(micStream.getAudioTracks()[0], undefined, true);
+      micTrack.source = LK.Track.Source.Microphone;
+      await room.localParticipant.publishTrack(micTrack);
+      if (screenStream && screenStream.getVideoTracks().length) {
+        const screenTrack = new LK.LocalVideoTrack(screenStream.getVideoTracks()[0], undefined, true);
+        screenTrack.source = LK.Track.Source.ScreenShare;
+        await room.localParticipant.publishTrack(screenTrack);
+        const preview = previewEl();
+        preview.srcObject = screenStream;
+        preview.hidden = false;
+        screenStream.getVideoTracks()[0].addEventListener("ended", function () {
+          preview.srcObject = null;
+          preview.hidden = true;
+        });
+      }
+      lkRoom = room;
+      viaPercept = true;
+      started = true;
+      joining = false;
+      setProvider("mazed");
+      setStatus("listening");
+      return true;
+    } catch (err) {
+      joining = false;
+      if (room) {
+        try { room.disconnect(); } catch (ignore) { /* not connected */ }
+      }
+      stopStream(micStream);
+      stopStream(screenStream);
+      report(err && err.message ? err.message : err);
+      return false;
+    }
+  }
 
   function typingTarget(el) {
     if (!el) return false;
@@ -266,16 +489,24 @@
     };
   }
 
-  async function startVoice() {
+  async function startLocal() {
     try {
       await ensureMic();
       if (MODE === "coach" && !fallback) connectSocket();
       started = true;
+      setProvider("grok");
       setStatus("ready");
     } catch (err) {
       report(err && err.message ? err.message : err);
       enableFallback(String(err));
     }
+  }
+
+  async function startVoice() {
+    if (viaPercept || joining || started) return;
+    if (await startPercept()) return;
+    perceptFailed = true;
+    return startLocal();
   }
 
   function enableFallback(reason) {
@@ -370,7 +601,16 @@
 
   async function pttDown() {
     if (ptt) return;
+    if (viaPercept) {
+      toggleMute();
+      return;
+    }
     if (MODE === "coach" && !started) return;
+    if (MODE === "lesson" && !started && !fallback && !perceptFailed) {
+      const ok = await startPercept();
+      if (!ok) perceptFailed = true;
+      return;
+    }
     try {
       if (MODE === "lesson" || !fallback) await ensureMic();
     } catch (err) {
@@ -391,6 +631,7 @@
   }
 
   function pttUp() {
+    if (viaPercept) return;
     if (!ptt) return;
     ptt = false;
     if (MODE === "lesson") {
@@ -420,18 +661,26 @@
     document.querySelectorAll("[data-voice='start'], #start-voice, #voice-start").forEach(function (button) {
       button.addEventListener("click", startVoice);
     });
+    document.querySelectorAll("[data-voice='screen']").forEach(function (button) {
+      button.addEventListener("click", shareScreen);
+    });
     document.querySelectorAll("[data-voice='ptt'], [data-voice='mic'], #ptt, #voice-ptt, #lehrling-mic").forEach(bindHold);
     document.addEventListener("keydown", function (event) {
       if (event.code !== "Space" && event.key !== " ") return;
       if (event.repeat) return;
       if (typingTarget(document.activeElement)) return;
       event.preventDefault();
+      if (viaPercept) {
+        toggleMute();
+        return;
+      }
       pttDown();
     });
     document.addEventListener("keyup", function (event) {
       if (event.code !== "Space" && event.key !== " ") return;
       if (typingTarget(document.activeElement)) return;
       event.preventDefault();
+      if (viaPercept) return;
       pttUp();
     });
     const hooks = document.querySelector("[data-voice], #start-voice, #ptt, #lehrling-mic");
@@ -461,5 +710,13 @@
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", wire);
   else wire();
-  document.documentElement.dataset.voiceMode = MODE;
+    fetch("/api/health").then(function (res) { return res.json(); }).then(function (data) {
+      if (viaPercept || !data || !data.percept || data.percept === "missing") return;
+      document.querySelectorAll("[data-voice='hint']").forEach(function (node) {
+        node.textContent = MODE === "lesson"
+          ? "Hold SPACE. Lehrling hears you and sees the window you share."
+          : "Start voice joins Mazed. SPACE mutes.";
+      });
+    }).catch(function () {});
+    document.documentElement.dataset.voiceMode = MODE;
 })();
