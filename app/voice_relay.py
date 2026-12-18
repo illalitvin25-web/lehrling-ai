@@ -30,9 +30,29 @@ router = APIRouter()
 _speak_suppress = 0
 _voice_health = "untested"
 
+def _who() -> str:
+    """Who the agent is, from the domain: the GP practice on stage, accounting for erp."""
+    try:
+        from app import domain
+
+        d = domain.get()
+        role = str(d.get("agent_role") or "").strip()
+        title = str(d.get("title") or "").strip()
+        noun = str(d.get("ticket_noun_plural") or "cases").strip()
+        medical = d.get("name") == "med"
+    except Exception:
+        role, title, noun, medical = "", "", "cases", False
+    who = "You are Lehrling, an AI apprentice"
+    if role:
+        who += f", working as {role}"
+    if title:
+        who += f", in {title}"
+    return who + f". You handle {noun}. " + ("You never diagnose. " if medical else "")
+
+
 INSTRUCTIONS = (
-    "You are Lehrling, an AI apprentice in the accounts payable team of a company. "
-    "You never invent facts about rules, exams, invoices or decisions: you call a tool "
+    _who()
+    + "You never invent facts about rules, exams, cases or decisions: you call a tool "
     "and say its `say` field, shortened if needed. Keep every answer under two sentences. "
     "Messages starting with EVENT: are notifications — say them in one short sentence. "
     'Before calling stop_and_learn, teach or add_rule, say "Give me a moment." '

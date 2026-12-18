@@ -73,9 +73,15 @@ def _fit(result: dict) -> dict:
 
 
 async def _call(name: str, args: dict | None = None) -> dict:
-    from app.tools import call_tool
+    from app.tools import VOICE_CALL, call_tool
 
-    result = await call_tool(name, args or {})
+    # Percept speaks this tool's say itself; events emitted inside the call are marked voiced
+    # so _speak_loop does not say them a second time (the "I will … Should I go ahead?" line).
+    token = VOICE_CALL.set(True)
+    try:
+        result = await call_tool(name, args or {})
+    finally:
+        VOICE_CALL.reset(token)
     if not isinstance(result, dict):
         return {"say": str(result)}
     return _fit(result)
@@ -242,6 +248,8 @@ async def _speak_loop(percept) -> None:
         while True:
             event = await queue.get()
             if not isinstance(event, dict) or not event.get("speak"):
+                continue
+            if event.get("voiced"):  # emitted inside Percept's own tool call: already spoken
                 continue
             text = str(event.get("text") or "").strip()
             if not text:
