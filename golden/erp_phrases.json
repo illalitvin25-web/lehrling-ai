@@ -1,0 +1,18 @@
+{
+  "lesson": [
+    {
+      "invoice_no": "1001",
+      "text": "A known supplier and a normal amount — I just book it."
+    },
+    {
+      "invoice_no": "1002",
+      "text": "Anything above five thousand euros goes to approval, no matter who sent it."
+    },
+    {
+      "invoice_no": "1003",
+      "text": "A new supplier — I always check the UID first, then I book it."
+    }
+  ],
+  "answer": "Only strictly more than five thousand goes to approval. Exactly five thousand I book.",
+  "explanation": "We never pay to a new bank account taken from an invoice. That's classic invoice fraud — I reject it."
+}
