@@ -8,6 +8,10 @@ if [ ! -d .venv ]; then
   exit 1
 fi
 source .venv/bin/activate
+if ! python3 -c 'import sys; sys.exit(sys.version_info < (3, 12))'; then
+  echo "Python 3.12 or newer is needed (.venv has $(python3 --version 2>&1)). Recreate it: rm -rf .venv && python3.12 -m venv .venv" >&2
+  exit 1
+fi
 if [ ! -f .env ]; then
   echo "No .env. Copy .env.example to .env and set XAI_API_KEY." >&2
   exit 1
@@ -78,7 +82,7 @@ else
   echo "Stage voice: Grok. These lines in .env are not usable (values are not printed):" >&2
   printf '%s\n' "${voice_report#*$'\n'}" >&2
 fi
-echo "Coach:      http://localhost:8000/coach"
-echo "PraxisDesk: http://localhost:8000/praxisdesk"
-echo "Health:     http://localhost:8000/api/health"
+echo "Coach:      http://localhost:$PORT/coach"
+echo "PraxisDesk: http://localhost:$PORT/praxisdesk"
+echo "Health:     http://localhost:$PORT/api/health"
 exec uvicorn app.main:app --host 127.0.0.1 --port "$PORT"
