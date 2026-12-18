@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PraxisDesk — prescription refill requests</title>
+  <link rel="stylesheet" href="/static/praxisdesk.css">
+</head>
+<body data-busy="0">
+  <table class="window" role="presentation">
+    <tr>
+      <td class="titlebar">PraxisDesk — Refill requests</td>
+    </tr>
+    <tr>
+      <td class="menubar">File&nbsp;&nbsp;Edit&nbsp;&nbsp;View&nbsp;&nbsp;Request&nbsp;&nbsp;Help</td>
+    </tr>
+    <tr>
+      <td class="workspace">
+
+        <div class="open-scroll">
+          <table class="block" id="open-requests">
+            <caption>Open requests</caption>
+            <thead>
+              <tr>
+                <th>Request no</th>
+                <th>Patient</th>
+                <th>Medication</th>
+                <th>Days since last visit</th>
+              </tr>
+            </thead>
+            <tbody id="open-requests-body">
+              <tr>
+                <td colspan="4" class="empty">No open requests</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <table class="block form-block">
+          <caption>Request</caption>
+          <tbody>
+            <tr>
+              <td class="field"><label for="request-no">Request no</label></td>
+              <td class="value"><input id="request-no" name="request-no" type="text" autocomplete="off"></td>
+            </tr>
+            <tr>
+              <td class="field"><label for="patient">Patient</label></td>
+              <td class="value"><input id="patient" name="patient" type="text" readonly></td>
+            </tr>
+            <tr>
+              <td class="field"><label for="age">Age</label></td>
+              <td class="value"><input id="age" name="age" type="text" readonly></td>
+            </tr>
+            <tr>
+              <td class="field"><label for="medication">Medication</label></td>
+              <td class="value"><input id="medication" name="medication" type="text" readonly></td>
+            </tr>
+            <tr>
+              <td class="field"><label for="medication-class">Medication class</label></td>
+              <td class="value"><input id="medication-class" name="medication-class" type="text" readonly></td>
+            </tr>
+            <tr>
+              <td class="field"><label for="controlled">Controlled substance</label></td>
+              <td class="value"><input id="controlled" name="controlled" type="text" readonly></td>
+            </tr>
+            <tr>
+              <td class="field"><label for="days-since">Days since last visit</label></td>
+              <td class="value"><input id="days-since" name="days-since" type="text" readonly></td>
+            </tr>
+            <tr>
+              <td class="field"><label for="other-medications">Other medications</label></td>
+              <td class="value"><input id="other-medications" name="other-medications" type="text" readonly></td>
+            </tr>
+            <tr>
+              <td class="field"><label for="dose">Dose</label></td>
+              <td class="value">
+                <select id="dose" name="dose">
+                  <option>Same dose</option>
+                  <option>Dose change</option>
+                </select>
+              </td>
+            </tr>
+            <tr>
+              <td class="field"><label for="requested-by">Requested by</label></td>
+              <td class="value">
+                <select id="requested-by" name="requested-by">
+                  <option>Patient</option>
+                  <option>Third party</option>
+                </select>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+
+        <p id="request-status" class="status" role="status"></p>
+        <p id="interactions-status" class="status" role="status"></p>
+
+        <table class="block actions" role="presentation">
+          <tr>
+            <td><button type="button" id="check-interactions">Check interactions</button></td>
+            <td><button type="button" id="approve-refill">Approve refill</button></td>
+            <td><button type="button" id="book-appointment">Book appointment</button></td>
+            <td><button type="button" id="send-doctor">Send to doctor</button></td>
+            <td><button type="button" id="reject">Reject</button></td>
+          </tr>
+        </table>
+
+        <table class="block" id="journal">
+          <caption>Journal</caption>
+          <thead>
+            <tr>
+              <th>Time</th>
+              <th>Request no</th>
+              <th>Patient</th>
+              <th>Medication</th>
+              <th>Action</th>
+              <th>Who</th>
+              <th>Undo</th>
+            </tr>
+          </thead>
+          <tbody id="journal-body">
+            <tr>
+              <td colspan="7" class="empty">No journal entries</td>
+            </tr>
+          </tbody>
+        </table>
+
+      </td>
+    </tr>
+    <tr>
+      <td class="statusbar" id="app-status">Ready</td>
+    </tr>
+  </table>
+  <script src="/static/praxisdesk.js"></script>
+  <script src="/static/recorder.js"></script>
+  <script src="/static/voice.js" data-mode="lesson"></script>
+</body>
+</html>

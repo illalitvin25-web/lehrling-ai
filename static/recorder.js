@@ -147,7 +147,7 @@
     if (!label) return;
     var value = control.value == null ? "" : String(control.value);
     enqueue(async function () {
-      if (label === "Invoice no") await waitUntilIdle();
+      if (label === "Invoice no" || label === "Request no" || document.body.dataset.busy === "1") await waitUntilIdle();
       if (!recordingNow()) return;
       if (lastFill.label === label && lastFill.value === value) return;
       lastFill = { label: label, value: value };
@@ -175,7 +175,7 @@
       snapshot: snapshot
     };
     enqueue(function () {
-      if (name === "Book" || name === "Send to approval" || name === "Reject") {
+      if (name === "Book" || name === "Send to approval" || name === "Reject" || name === "Approve refill" || name === "Book appointment" || name === "Send to doctor") {
         lastFill = { label: "", value: "" };
       }
       return postEvent(event);
@@ -260,7 +260,17 @@
 
   async function loadPhrases() {
     try {
-      var res = await api("/golden/erp_phrases.json");
+      var phrasesUrl = "/golden/erp_phrases.json";
+      try {
+        var domainRes = await api("/api/domain");
+        if (domainRes.ok) {
+          var domain = await domainRes.json();
+          if (domain && domain.phrases) phrasesUrl = "/" + String(domain.phrases).replace(/^\/+/, "");
+        }
+      } catch (domainErr) {
+        await reportClient("ERROR", "domain.load", String(domainErr), { data: {} });
+      }
+      var res = await api(phrasesUrl);
       if (!res.ok) return;
       var data = await res.json();
       phrases = Array.isArray(data.lesson) ? data.lesson : [];
@@ -281,16 +291,11 @@
         "<tr><td><span data-rec class=\"rec\">REC</span> Hold SPACE and explain why</td></tr>" +
         "<tr><td data-chips></td></tr>" +
         "<tr><td class=\"widget-actions\">" +
-          '<button type="button" data-mic>Microphone</button> ' +
+          '<button type="button" id="lehrling-mic" data-voice="mic" data-mic>Microphone</button> ' +
           '<button type="button" data-stop>Stop &amp; Learn</button>' +
         "</td></tr>" +
       "</table>";
     document.body.appendChild(widget);
-
-    widget.querySelector("[data-mic]").addEventListener("click", function () {
-      var bar = document.getElementById("app-status");
-      if (bar) bar.textContent = "Hold SPACE and explain why";
-    });
 
     widget.querySelector("[data-stop]").addEventListener("click", function () {
       (async function () {
