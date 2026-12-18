@@ -250,11 +250,19 @@
     var box = document.getElementById("proposal");
     var list = document.getElementById("proposal-changes");
     list.innerHTML = "";
-    if (proposal && proposal.changes) {
+    if (proposal && (proposal.changes || proposal.live_changes)) {
       box.hidden = false;
-      proposal.changes.forEach(function (change) {
+      (proposal.changes || []).forEach(function (change) {
         var li = document.createElement("li");
-        li.textContent = change.case + " " + change.from + " → " + change.to;
+        var fromBtn = change.from_button || change.from || "";
+        var toBtn = change.to_button || change.to || "";
+        li.textContent = change.case + " " + fromBtn + " → " + toBtn;
+        list.appendChild(li);
+      });
+      (proposal.live_changes || []).forEach(function (change) {
+        var li = document.createElement("li");
+        var toBtn = change.to_button || change.to || "";
+        li.textContent = "Live: " + change.ticket + " → " + toBtn;
         list.appendChild(li);
       });
     } else {
