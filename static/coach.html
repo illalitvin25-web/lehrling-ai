@@ -53,6 +53,10 @@
     <div id="questions" class="asks" hidden>
       <h3>Lehrling asks</h3>
       <ul id="question-list"></ul>
+      <form id="answer-form" hidden>
+        <label>Your answer <input id="answer-text" type="text"></label>
+        <button type="submit">Answer</button>
+      </form>
     </div>
   </section>
 
@@ -62,6 +66,11 @@
     <p class="score" id="exam-score">0/12</p>
     <div class="tiles" id="exam-tiles"></div>
     <article class="fail" id="exam-fail" hidden></article>
+    <article class="asks" id="exam-teach" hidden>
+      <p id="exam-teach-question"></p>
+      <label>Your explanation <input id="exam-teach-text" type="text"></label>
+      <button type="button" id="exam-teach-send">Teach</button>
+    </article>
   </section>
 
   <aside class="live panel" id="live-panel">

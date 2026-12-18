@@ -4,6 +4,7 @@
   var reporting = false;
   var tiles = {};
   var liveOpen = true;
+  var conversation = {};
 
   function reportClient(level, event, msg, extra) {
     if (reporting) return Promise.resolve();
@@ -85,6 +86,10 @@
     if (exam.total) document.getElementById("exam-score").textContent = (exam.passed || 0) + "/" + exam.total;
     var levels = document.getElementById("levels");
     levels.classList.toggle("clearance", trust.level === "Geselle" || trust.level === "Meister");
+    conversation = state.conversation || {};
+    var answering = conversation.mode === "answering";
+    document.getElementById("answer-form").hidden = !answering;
+    if (answering) document.getElementById("questions").hidden = false;
     renderWork(state);
   }
 
@@ -123,7 +128,7 @@
     var asks = document.getElementById("questions");
     var list = document.getElementById("question-list");
     list.innerHTML = "";
-    asks.hidden = questions.length === 0;
+    asks.hidden = questions.length === 0 && document.getElementById("answer-form").hidden;
     questions.forEach(function (q) {
       var li = document.createElement("li");
       li.textContent = q;
@@ -155,7 +160,10 @@
 
   function renderExam(exam) {
     ensureTiles();
-    if (!exam || !exam.total) return;
+    if (!exam || !exam.total) {
+      showExamTeach();
+      return;
+    }
     var score = (exam.passed || 0) + "/" + (exam.total || 12);
     if (exam.kind === "recheck" || exam.rechecked) {
       score += " · " + (exam.live_runs || 0) + " run live, " + (exam.rechecked || 0) + " re-checked";
@@ -168,6 +176,7 @@
     var box = document.getElementById("exam-fail");
     if (!failed) {
       box.hidden = true;
+      showExamTeach();
       return;
     }
     box.hidden = false;
@@ -179,6 +188,15 @@
     box.querySelector(".did").textContent = "I did: " + did;
     box.querySelector(".exp").textContent = "Master expected: " + JSON.stringify(failed.expected || {});
     box.querySelector(".why").textContent = "Why: " + ((failed.explanation || []).join(" "));
+    showExamTeach();
+  }
+
+  function showExamTeach() {
+    var box = document.getElementById("exam-teach");
+    var fail = document.getElementById("exam-fail");
+    var show = conversation.mode === "teaching" && conversation.question && fail && !fail.hidden;
+    box.hidden = !show;
+    if (show) document.getElementById("exam-teach-question").textContent = conversation.question;
   }
 
   function renderLesson(trace) {
@@ -443,6 +461,17 @@
   });
   document.getElementById("teach-send").addEventListener("click", function () {
     callTool("teach", { text: document.getElementById("teach-text").value });
+  });
+  document.getElementById("exam-teach-send").addEventListener("click", function () {
+    var text = document.getElementById("exam-teach-text").value.trim();
+    if (!text) return;
+    callTool("teach", { text: text });
+  });
+  document.getElementById("answer-form").addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    var text = document.getElementById("answer-text").value.trim();
+    if (!text) return;
+    callTool("answer_question", { text: text });
   });
   document.getElementById("own-case").addEventListener("submit", async function (ev) {
     ev.preventDefault();
