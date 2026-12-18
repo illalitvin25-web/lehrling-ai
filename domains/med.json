@@ -60,5 +60,15 @@
     "rejected",
     "to_doctor",
     "appointment"
-  ]
+  ],
+  "stage_hints": {
+    "lesson": [
+      {"ticket": "5001", "buttons": ["Approve refill"]},
+      {"ticket": "5002", "buttons": ["Book appointment"]},
+      {"ticket": "5003", "buttons": ["Check interactions", "Approve refill"]}
+    ],
+    "rule": "Patients over 75 always go to the doctor",
+    "unknown": "Controlled substances always go to the doctor.",
+    "voice": "Run request 7003."
+  }
 }
