@@ -68,6 +68,7 @@ h2 { margin: 0 0 8px; font-size: 18px; }
 .say { color: var(--accent); }
 .rule { border: 1px solid var(--line); border-radius: 8px; padding: 8px; margin: 0 0 8px; }
 .rule small { display: block; color: var(--muted); }
+.otherwise { margin: 8px 0 0; color: var(--accent); font-weight: 700; }
 .asks { color: var(--accent); }
 .thinking {
   display: flex;
