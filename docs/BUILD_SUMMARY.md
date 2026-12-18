@@ -18,7 +18,7 @@ Detailed logs: [Dev A](buildlog/dev-a.md) · [Dev B](buildlog/dev-b.md) · [Fron
 ## What changed and why
 
 - **Accounting → medicine (decided at 13:40, TZ v5 at 13:55).** Medicine is the stronger case: a mistake is expensive, a doctor's signature is mandatory, and "I don't know, so I ask" is obviously the right behaviour. Accounting and support were removed completely from the spec. The erp files stay in the repo as proof that the core is domain-free.
-- **Mazed postponed.** The Mazed key arrived, but the API was not published (docs "coming soon", no base URL). The TZ then described Mazed as Percept-1 via LiveKit. Dev B built `app/percept_agent.py` with the same 14 tools, but there are no LiveKit credentials, so it never started. The demo uses Grok Voice (`VOICE_PROVIDER=grok`). Mazed can be switched on by environment variables only.
+- **Stage voice is Mazed Percept-1.** It joins a LiveKit room, sees the shared agent window, and calls the same 14 tools. Grok stays the text brain. Without `LIVEKIT_URL` and the two LiveKit keys the coach stays on Grok voice and says so. Keys stay in `.env`.
 - **Model choice.** The newest reasoning model was too slow. `grok-4.5` gives 15–70 s per lesson, the fast model about 5 s. The fast answer is accepted only if it passes validation, the self-check, asks a question, and uses a default action the master actually clicked. An early fast-only attempt produced overfitted rules (golden 8–10/12), which is why these checks exist.
 - **Judge rules are placed by code, not by Grok:** right after the reject rules, so a judge's "always go to the doctor" cannot override a hard rejection.
 - **Unseen values:** the agent asks about every value it has never seen, but not when its decision is already a cautious one (reject, doctor, appointment).
@@ -49,8 +49,8 @@ Detailed logs: [Dev A](buildlog/dev-a.md) · [Dev B](buildlog/dev-b.md) · [Fron
 
 **Reset demo:** 31–112 ms. After it: Lehrling, empty journal, no rules, no overrides, no exam, conversation idle, Grok cache kept (`scripts/reset_check.py`).
 
-## Known gaps (as of 15:05)
+## Known gaps (as of 16:45)
 
-- Dev B: Lehrling's refusal and "I will … Should I go ahead?" are not yet shown in the coach stream without voice; executor messages are noisy.
-- Frontend: the failed case and the judge-rule card still show raw codes; the "Agent · live" stream keeps old lines after reset until the page is reloaded.
-- The fallback voice does not understand free questions.
+- LiveKit credentials are on the demo Mac only. Until they are in `.env`, the label stays `voice · Grok`.
+- After Reset demo, reload the coach if the feed still shows the previous run.
+- The browser fallback voice does not understand free questions. The stage path is Mazed, then the buttons.
