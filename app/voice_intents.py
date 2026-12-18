@@ -32,11 +32,26 @@ def intent_for(text: str, mode: str) -> tuple[str, dict]:
             return "confirm_rule", {"approve": True}
         if no and not yes:
             return "confirm_rule", {"approve": False}
+    if mode == "idle" and "rule" in words:
+        return "add_rule", {"text": raw}
     if mode == "deciding" or "approve" in words or "reject" in words or raw.lower() in {"yes", "no", "ok", "okay"}:
         if no and not yes:
             return "decide", {"approve": False}
         if yes and not no:
             return "decide", {"approve": True}
+    lower = raw.lower()
+    number = re.search(r"\d{3,}", raw)
+    rule_talk = "rule" in words or mode in {"answering", "teaching", "lesson"}
+    if number and not rule_talk and words & {"run", "take", "handle", "process", "open", "work", "do"}:
+        return "run_ticket", {"ticket": number.group(0)}
+    if ("exam" in words or "test" in words) and "rule" not in words:
+        if words & {"result", "results", "score", "scores", "pass", "passed", "how"}:
+            return "exam_result", {}
+        if mode not in {"answering", "teaching", "lesson"} or words & {"start", "begin", "take", "run"}:
+            return "start_exam", {}
+    if "what did you learn" in lower or "what have you learned" in lower or "what do you know" in lower \
+            or words & {"status", "state"} and mode != "lesson":
+        return "get_state", {}
     if mode == "answering":
         return "answer_question", {"text": raw}
     if mode == "teaching":

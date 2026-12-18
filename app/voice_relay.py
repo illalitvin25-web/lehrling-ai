@@ -19,7 +19,7 @@ from fastapi import APIRouter, HTTPException, Request, WebSocket, WebSocketDisco
 from fastapi.responses import Response
 
 from app.grok import GrokUnavailable, transcribe, tts
-from app.tools import TOOL_SPECS, call_tool
+from app.tools import TOOL_SPECS, VOICE_CALL, call_tool
 
 try:
     from app.logs import log
@@ -446,9 +446,11 @@ class BrowserSession:
     async def _run_tool(self, name: str, args: dict) -> dict:
         global _speak_suppress
         _speak_suppress += 1
+        token = VOICE_CALL.set(True)
         try:
             result = await call_tool(name, args)
         finally:
+            VOICE_CALL.reset(token)
             _speak_suppress -= 1
         await self._send({"type": "tool", "name": name, "say": (result or {}).get("say", "")})
         return result
@@ -481,6 +483,8 @@ class BrowserSession:
             else:
                 event = await anext(sub)
             if not isinstance(event, dict) or not event.get("speak"):
+                continue
+            if event.get("voiced"):  # emitted inside our own tool call: the model already says it
                 continue
             text = str(event.get("text") or "")
             if not text:

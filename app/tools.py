@@ -8,6 +8,7 @@ import inspect
 import json
 import os
 import time
+from contextvars import ContextVar
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -24,6 +25,9 @@ ROOT = Path(__file__).resolve().parents[1]
 load_dotenv(ROOT / ".env")
 router = APIRouter()
 _background: set[asyncio.Task] = set()
+# True while the live voice session runs a tool: it speaks the tool's say itself,
+# so events emitted in that call are marked and the relay does not voice them twice.
+VOICE_CALL: ContextVar[bool] = ContextVar("voice_call", default=False)
 
 
 class MissingDevA(Exception):
@@ -66,6 +70,8 @@ async def _emit(kind: str, text: str, speak: bool = False, **extra) -> None:
     except ImportError:
         log.warn("tools", "emit.missing", "events.emit missing", kind=kind)
         return
+    if speak and VOICE_CALL.get():
+        extra.setdefault("voiced", True)
     result = emit(kind, text, speak=speak, **extra)
     if inspect.isawaitable(result):
         await result
@@ -250,12 +256,58 @@ def _rule_blurb(skill: dict) -> str:
     return "I learned: " + "; ".join(bits) + "."
 
 
+def _button_label(result: dict, pending: dict | None = None) -> str:
+    """Human button name ("Approve refill") instead of the raw outcome code ("approved")."""
+    code = result.get("action") or (pending or {}).get("action")
+    try:
+        from app import domain as domain_mod
+
+        label = domain_mod.button_for(code) if code else None
+    except Exception:
+        label = None
+    return str(label or result.get("terminal") or (pending or {}).get("button") or code or "that")
+
+
+async def _summary(state: dict) -> str:
+    """Level, rules with their texts, exam score: what "What did you learn?" should hear."""
+    level = str((state.get("trust") or {}).get("level") or "Lehrling")
+    parts = [f"I'm at level {level}."]
+    rules: list = []
+    try:
+        skill = await _call("app.store", "get_skill")
+        if isinstance(skill, dict):
+            rules = list(skill.get("rules") or [])
+    except MissingDevA:
+        rules = []
+    count = len(rules) or int((state.get("skill") or {}).get("rules") or 0)
+    texts = [str(r["description"]).rstrip(".") for r in rules if isinstance(r, dict) and r.get("description")]
+    if not count:
+        parts.append("I haven't learned any rules yet.")
+    elif texts:
+        noun = "rule" if count == 1 else "rules"
+        parts.append(f"I know {count} {noun}: " + "; ".join(texts[:3]) + ("; and more." if count > 3 else "."))
+    else:
+        parts.append(f"I know {count} rules.")
+    exam = state.get("exam") or {}
+    if exam.get("running"):
+        parts.append("The exam is running.")
+    elif exam.get("total") and (exam.get("passed") or exam.get("failed")):
+        parts.append(f"Exam: {exam.get('passed', 0)} of {exam['total']} passed.")
+    else:
+        parts.append("I haven't taken the exam yet.")
+    return " ".join(parts)
+
+
 async def get_state() -> dict:
     try:
         state = await _state()
     except MissingDevA as exc:
         return {"say": "I can't read the app state yet.", "error": str(exc)}
-    return {"say": _say_state(state), "state": state}
+    mode = (state.get("conversation") or {}).get("mode") or "idle"
+    say = _say_state(state)
+    if mode == "idle":
+        say = await _summary(state) + " What should we do?"
+    return {"say": say, "state": state}
 
 
 async def start_lesson() -> dict:
@@ -586,6 +638,7 @@ async def run_ticket(ticket: str = "") -> dict:
         return {"say": "I can't read my level yet.", "error": str(exc), "ticket": number}
     level = str((state.get("trust") or {}).get("level") or "Lehrling")
     if level == "Lehrling":
+        await _emit("policy", "I haven't passed the exam yet.", speak=True, ticket=number)
         return {
             "say": prefix + "I haven't passed the exam yet.",
             "refused": True,
@@ -629,6 +682,7 @@ async def run_ticket(ticket: str = "") -> dict:
         except MissingDevA as exc:
             log.warn("tools", "mode.missing", str(exc))
         say = result.get("say") or f"I will {result.get('terminal')}. Should I go ahead?"
+        await _emit("decision", say, speak=True, ticket=number, run_id=result.get("run_id"))
         return {
             "say": prefix + say,
             "status": "pending_confirm",
@@ -643,6 +697,7 @@ async def run_ticket(ticket: str = "") -> dict:
         except MissingDevA:
             pass
         reason = result.get("reason") or "I'm not allowed to do that."
+        await _emit("policy", reason, speak=True, ticket=number)
         return {"say": prefix + reason, "status": "blocked", "ticket": number, "action": result.get("action")}
     try:
         await _set_mode("idle")
@@ -686,8 +741,7 @@ async def decide(approve: bool = False) -> dict:
     if not approve:
         say = "All right, I won't do that."
     else:
-        action = result.get("action") or result.get("terminal") or "that"
-        say = f"Done. {action}."
+        say = f"Done: {_button_label(result, pending)}."
     return {"say": say, "approve": approve, "run_id": run_id, "action": result.get("action"), "status": result.get("status")}
 
 
