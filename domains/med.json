@@ -1,0 +1,54 @@
+{
+  "name": "med",
+  "app_path": "/praxisdesk",
+  "title": "PraxisDesk — prescription refill requests",
+  "ticket_field": "Request no",
+  "inputs": [
+    "Request no",
+    "Dose",
+    "Requested by"
+  ],
+  "categorical_fields": [
+    "Medication class",
+    "Controlled substance",
+    "Dose",
+    "Requested by"
+  ],
+  "numeric_fields": [
+    "Age",
+    "Days since last visit",
+    "Other medications"
+  ],
+  "intermediate_buttons": [
+    "Check interactions"
+  ],
+  "terminal_buttons": {
+    "Approve refill": "approved",
+    "Book appointment": "appointment",
+    "Send to doctor": "to_doctor",
+    "Reject": "rejected"
+  },
+  "golden": "golden/med_exam.json",
+  "live": "golden/med_live.json",
+  "records": "golden/med_requests.json",
+  "records_api": "/api/praxisdesk/requests",
+  "phrases": "golden/med_phrases.json",
+  "agent_role": "Practice Assistant · reports to Dr. Huber (GP)",
+  "input_options": {
+    "Dose": [
+      "Same dose",
+      "Dose change"
+    ],
+    "Requested by": [
+      "Patient",
+      "Third party"
+    ]
+  },
+  "intermediate_flags": {
+    "Check interactions": "interactions_checked"
+  },
+  "spending_actions": [],
+  "amount_field": "Age",
+  "custom_ticket_start": 9001,
+  "over_limit_outcome": "to_doctor"
+}

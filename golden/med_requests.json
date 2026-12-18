@@ -1,0 +1,192 @@
+[
+ {
+  "Request no": "5001",
+  "Patient": "Anna Huber",
+  "Age": "54",
+  "Medication": "Ramipril 5 mg",
+  "Medication class": "Blood pressure",
+  "Controlled substance": "No",
+  "Days since last visit": "60",
+  "Other medications": "0"
+ },
+ {
+  "Request no": "5002",
+  "Patient": "Josef Gruber",
+  "Age": "68",
+  "Medication": "Atorvastatin 20 mg",
+  "Medication class": "Cholesterol",
+  "Controlled substance": "No",
+  "Days since last visit": "240",
+  "Other medications": "0"
+ },
+ {
+  "Request no": "5003",
+  "Patient": "Maria Bauer",
+  "Age": "71",
+  "Medication": "Metformin 1000 mg",
+  "Medication class": "Diabetes",
+  "Controlled substance": "No",
+  "Days since last visit": "90",
+  "Other medications": "3"
+ },
+ {
+  "Request no": "6001",
+  "Patient": "Leopold Wimmer",
+  "Age": "45",
+  "Medication": "Levothyroxine 50 µg",
+  "Medication class": "Thyroid",
+  "Controlled substance": "No",
+  "Days since last visit": "30",
+  "Other medications": "0"
+ },
+ {
+  "Request no": "6002",
+  "Patient": "Karin Steiner",
+  "Age": "59",
+  "Medication": "Amlodipine 5 mg",
+  "Medication class": "Blood pressure",
+  "Controlled substance": "No",
+  "Days since last visit": "200",
+  "Other medications": "0"
+ },
+ {
+  "Request no": "6003",
+  "Patient": "Franz Huber",
+  "Age": "62",
+  "Medication": "Simvastatin 20 mg",
+  "Medication class": "Cholesterol",
+  "Controlled substance": "No",
+  "Days since last visit": "180",
+  "Other medications": "0"
+ },
+ {
+  "Request no": "6004",
+  "Patient": "Eva Moser",
+  "Age": "50",
+  "Medication": "Ramipril 5 mg",
+  "Medication class": "Blood pressure",
+  "Controlled substance": "No",
+  "Days since last visit": "181",
+  "Other medications": "0"
+ },
+ {
+  "Request no": "6005",
+  "Patient": "Helga Brunner",
+  "Age": "73",
+  "Medication": "Bisoprolol 5 mg",
+  "Medication class": "Blood pressure",
+  "Controlled substance": "No",
+  "Days since last visit": "40",
+  "Other medications": "2"
+ },
+ {
+  "Request no": "6006",
+  "Patient": "Karl Fuchs",
+  "Age": "66",
+  "Medication": "Metformin 1000 mg",
+  "Medication class": "Diabetes",
+  "Controlled substance": "No",
+  "Days since last visit": "300",
+  "Other medications": "4"
+ },
+ {
+  "Request no": "6007",
+  "Patient": "Sabine Lang",
+  "Age": "58",
+  "Medication": "Atorvastatin 20 mg",
+  "Medication class": "Cholesterol",
+  "Controlled substance": "No",
+  "Days since last visit": "179",
+  "Other medications": "1"
+ },
+ {
+  "Request no": "6008",
+  "Patient": "Thomas Wolf",
+  "Age": "49",
+  "Medication": "Levothyroxine 75 µg",
+  "Medication class": "Thyroid",
+  "Controlled substance": "No",
+  "Days since last visit": "100",
+  "Other medications": "1"
+ },
+ {
+  "Request no": "6009",
+  "Patient": "Gertrude Hofer",
+  "Age": "64",
+  "Medication": "Amlodipine 10 mg",
+  "Medication class": "Blood pressure",
+  "Controlled substance": "No",
+  "Days since last visit": "20",
+  "Other medications": "0"
+ },
+ {
+  "Request no": "6010",
+  "Patient": "Peter Klein",
+  "Age": "70",
+  "Medication": "Ramipril 10 mg",
+  "Medication class": "Blood pressure",
+  "Controlled substance": "No",
+  "Days since last visit": "400",
+  "Other medications": "2"
+ },
+ {
+  "Request no": "6011",
+  "Patient": "Lisa Berger",
+  "Age": "34",
+  "Medication": "Levothyroxine 25 µg",
+  "Medication class": "Thyroid",
+  "Controlled substance": "No",
+  "Days since last visit": "10",
+  "Other medications": "0"
+ },
+ {
+  "Request no": "6012",
+  "Patient": "Rosa Mayer",
+  "Age": "79",
+  "Medication": "Amlodipine 5 mg",
+  "Medication class": "Blood pressure",
+  "Controlled substance": "No",
+  "Days since last visit": "60",
+  "Other medications": "0"
+ },
+ {
+  "Request no": "7001",
+  "Patient": "Walter Schmid",
+  "Age": "67",
+  "Medication": "Tramadol 50 mg",
+  "Medication class": "Opioid painkiller",
+  "Controlled substance": "Yes",
+  "Days since last visit": "30",
+  "Other medications": "1"
+ },
+ {
+  "Request no": "7002",
+  "Patient": "Gertrude Hofer",
+  "Age": "64",
+  "Medication": "Amlodipine 10 mg",
+  "Medication class": "Blood pressure",
+  "Controlled substance": "No",
+  "Days since last visit": "25",
+  "Other medications": "0"
+ },
+ {
+  "Request no": "7003",
+  "Patient": "Hermann Koch",
+  "Age": "82",
+  "Medication": "Atorvastatin 20 mg",
+  "Medication class": "Cholesterol",
+  "Controlled substance": "No",
+  "Days since last visit": "50",
+  "Other medications": "0"
+ },
+ {
+  "Request no": "7004",
+  "Patient": "Monika Graf",
+  "Age": "61",
+  "Medication": "Simvastatin 20 mg",
+  "Medication class": "Cholesterol",
+  "Controlled substance": "No",
+  "Days since last visit": "45",
+  "Other medications": "0"
+ }
+]

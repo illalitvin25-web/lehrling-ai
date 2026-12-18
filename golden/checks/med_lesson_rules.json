@@ -1,0 +1,105 @@
+{
+ "task": "Handle prescription refill requests in a GP practice",
+ "version": 2,
+ "inputs": [
+  "Request no",
+  "Dose",
+  "Requested by"
+ ],
+ "terminal_actions": [
+  "Approve refill",
+  "Book appointment",
+  "Send to doctor",
+  "Reject"
+ ],
+ "rules": [
+  {
+   "id": "R1",
+   "description": "More than 180 days since the last visit: book an appointment first",
+   "condition": "num(\"Days since last visit\") > 180",
+   "actions": [
+    {
+     "op": "click",
+     "name": "Book appointment"
+    }
+   ],
+   "source": "answer"
+  },
+  {
+   "id": "R2",
+   "description": "Takes other medications: check interactions first, then approve",
+   "condition": "num(\"Other medications\") > 0",
+   "actions": [
+    {
+     "op": "click",
+     "name": "Check interactions"
+    },
+    {
+     "op": "click",
+     "name": "Approve refill"
+    }
+   ],
+   "source": "voice"
+  },
+  {
+   "id": "R3",
+   "description": "Same medication, seen recently, nothing else: approve",
+   "condition": "num(\"Other medications\") == 0",
+   "actions": [
+    {
+     "op": "click",
+     "name": "Approve refill"
+    }
+   ],
+   "source": "voice"
+  }
+ ],
+ "default_actions": [
+  {
+   "op": "click",
+   "name": "Book appointment"
+  }
+ ],
+ "questions": [],
+ "seen": {
+  "categorical": {
+   "Medication class": [
+    "Blood pressure",
+    "Cholesterol",
+    "Diabetes"
+   ],
+   "Controlled substance": [
+    "No"
+   ],
+   "Dose": [
+    "Same dose"
+   ],
+   "Requested by": [
+    "Patient"
+   ]
+  },
+  "numeric": {
+   "Age": [
+    54,
+    71
+   ],
+   "Days since last visit": [
+    60,
+    240
+   ],
+   "Other medications": [
+    0,
+    3
+   ]
+  }
+ },
+ "history": [
+  {
+   "event": "learned",
+   "events": 14
+  },
+  {
+   "event": "answered"
+  }
+ ]
+}

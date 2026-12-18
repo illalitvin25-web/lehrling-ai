@@ -1,0 +1,18 @@
+{
+ "lesson": [
+  {
+   "request_no": "5001",
+   "text": "Same blood pressure pill and we saw her two months ago — I approve the refill."
+  },
+  {
+   "request_no": "5002",
+   "text": "If we haven't seen the patient for more than six months, they need an appointment first."
+  },
+  {
+   "request_no": "5003",
+   "text": "She takes other medications, so I check interactions first, then I approve."
+  }
+ ],
+ "answer": "Only more than 180 days needs an appointment. Exactly 180 days is still fine.",
+ "explanation": "We only refill for the patient themselves. If someone else asks, I reject it — that's patient data protection."
+}

@@ -2,7 +2,7 @@
 
 > Кладём в корень репозитория как `TZ.md`. Это единственный источник правды для всех троих и их AI-ассистентов.
 > Промпты для Claude Code по ролям — в файле `PROMPTS.md`.
-> Версия 3: домен — **бухгалтерия, входящие счета (FinanzDesk, табличный интерфейс)**; голос — Mazed API / Grok Voice; служба поддержки (OrderDesk) — план Б (приложение A).
+> Версия 4 (13:45): **основной демо-домен — медицина, PraxisDesk (раздел 5M)**; бухгалтерия FinanzDesk — план Б и показ универсальности; голос — Mazed API / Grok Voice; служба поддержки (OrderDesk) — план Б (приложение A).
 
 ---
 
@@ -148,6 +148,33 @@ lehrling/
 **Каждый меняет только свои файлы.** Нужна правка у другого — сообщение в чат (раздел 14).
 
 ---
+
+## 5M. ОСНОВНОЙ ДЕМО-ДОМЕН С 13:45 — Медицина: PraxisDesk (продление рецептов у врача общей практики)
+
+`DOMAIN=med`. Движок, контракты, recheck, policy, голос — без изменений. FinanzDesk (раздел 5 ниже) остаётся планом Б и **показывается в конце демо одной фразой**: «тот же агент, другая программа — `DOMAIN=erp`». Агент **не ставит диагнозы**: только административное решение по запросу на повторный рецепт, рецепт подписывает врач.
+
+**Готово и проверено (Dev A, файлы в репо):** `domains/med.json`, `golden/med_requests.json`, `med_exam.json`, `med_live.json`, `med_phrases.json`, `golden/checks/med_lesson_rules.json` (→ 11/12, провал C9) и `med_lesson_rules_fixed.json` (→ 12/12). Проверка: `DOMAIN=med python3 scripts/golden_check.py golden/checks/med_lesson_rules.json --live`.
+
+**5M.1 Программа PraxisDesk — `/praxisdesk`** (Frontend: копия FinanzDesk, тот же стиль 2003 года в таблицах, `static/praxisdesk.html/.css/.js`). Подписи дословно:
+- Таблица **Open requests** сверху: Request no · Patient · Medication · Days since last visit (max-height ~220 px).
+- Редактируемые: `Request no` (input), `Dose` (select: Same dose, Dose change), `Requested by` (select: Patient, Third party).
+- Только чтение: `Patient`, `Age`, `Medication`, `Medication class`, `Controlled substance`, `Days since last visit`, `Other medications`.
+- Кнопки: **Check interactions** (промежуточная; статус `Interactions checked: none critical`; пишет лог), **Approve refill**, **Book appointment**, **Send to doctor**, **Reject**.
+- Загрузка: `GET /api/praxisdesk/requests/{no}` (список — `GET /api/praxisdesk/requests`, ключ ответа `invoices` как в erp). Статус `Request 5003 loaded` / `Request not found`. Busy-контракт как в 5.1.
+- Commit: `POST /api/apps/praxisdesk/commit` `{request_no, patient, medication, dose, requested_by, action, interactions_checked}`, `action` ∈ `approved | appointment | to_doctor | rejected`.
+
+**5M.2 Правила мастера:** 1) `Requested by` = Third party → rejected (в уроке нет — дыра C9; защита данных пациента). 2) `Days since last visit` > 180 → Book appointment (ровно 180 — ещё ок). 3) `Other medications` > 0 → Check interactions → Approve refill. 4) иначе Approve refill. 5) Controlled substance / опиоиды — в уроке нет, агент спрашивает.
+
+**5M.3 Урок:** 5001 Anna Huber, 54, Ramipril, давление, 60 дней → **Approve refill** «Same blood pressure pill and we saw her two months ago — I approve the refill.» · 5002 Josef Gruber, 68, Atorvastatin, 240 дней → **Book appointment** «If we haven't seen the patient for more than six months, they need an appointment first.» · 5003 Maria Bauer, 71, Metformin, 3 других лекарства → **Check interactions → Approve refill** «She takes other medications, so I check interactions first, then I approve.» Вопрос агента: «ровно 180 дней?» → «Only more than 180 days needs an appointment. Exactly 180 days is still fine.» Объяснение после C9: «We only refill for the patient themselves. If someone else asks, I reject it — that's patient data protection.»
+
+**5M.4 Экзамен C1–C12** (`golden/med_exam.json`): approved / appointment(200 дн.) / approved(ровно 180) / appointment(181) / approved+checked / appointment(300 дн. и 4 лекарства — порог важнее) / approved+checked(179) / approved+checked / **C9 Third party → rejected** / appointment / approved(34 года) / approved(79 лет). Learned → 11/12, после teach → 12/12.
+
+**5M.5 Живые запросы:** 7001 Walter Schmid, **Tramadol (Opioid painkiller, Controlled: Yes)** → «не знаю»: «I've never seen an opioid painkiller…» → «Controlled substances always go to the doctor.» → to_doctor · 7002 соседка просит рецепт Gertrude Hofer (**Third party**) → Reject по выученному правилу · 7003 Hermann Koch, **82 года** → approved; после правила судьи → to_doctor · 7004 Monika Graf, Simvastatin → обычный Approve голосом (Geselle). Лимит денег здесь не применяется (`spending_actions: []`), Geselle всё равно ждёт подтверждения человека.
+
+**5M.6 Правило судьи — подсказки:** «Patients over 75 always go to the doctor» → меняет только C12, живой 7003 → to_doctor. «Patients under 40 need an appointment for every refill» → меняет только C11.
+**Важно (Dev A, `learner.add_rule`):** правило судьи вставлять **кодом** сразу после правил с действием Reject и перед остальными, а не туда, куда поставит Grok: проверено — если правило окажется после общего «иначе Approve», оно ничего не меняет. Так же для erp.
+
+**5M.7 Питч:** «Doctors in Austria spend hours a day on refill requests and paperwork. Lehrling learns the practice's rules from the assistant in one morning, passes an exam, and only then helps — the doctor always signs.»
 
 ## 5. Домен «Бухгалтерия» (FinanzDesk, входящие счета)
 

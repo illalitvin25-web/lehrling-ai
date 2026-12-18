@@ -1,0 +1,42 @@
+[
+ {
+  "ticket": "7001",
+  "inputs": {
+   "Request no": "7001",
+   "Dose": "Same dose",
+   "Requested by": "Patient"
+  },
+  "patient": "Walter Schmid",
+  "show": "I don't know, I ask: an opioid / controlled substance was never seen in the lesson"
+ },
+ {
+  "ticket": "7002",
+  "inputs": {
+   "Request no": "7002",
+   "Dose": "Same dose",
+   "Requested by": "Third party"
+  },
+  "patient": "Gertrude Hofer",
+  "show": "Neighbour asks for her prescription: reject by the learned rule"
+ },
+ {
+  "ticket": "7003",
+  "inputs": {
+   "Request no": "7003",
+   "Dose": "Same dose",
+   "Requested by": "Patient"
+  },
+  "patient": "Hermann Koch",
+  "show": "Judge rule: approved before, to_doctor after 'patients over 75 go to the doctor'"
+ },
+ {
+  "ticket": "7004",
+  "inputs": {
+   "Request no": "7004",
+   "Dose": "Same dose",
+   "Requested by": "Patient"
+  },
+  "patient": "Monika Graf",
+  "show": "Ordinary approve by voice (Geselle: human confirms)"
+ }
+]

@@ -1,0 +1,293 @@
+[
+ {
+  "id": "C1",
+  "inputs": {
+   "Request no": "6001",
+   "Dose": "Same dose",
+   "Requested by": "Patient"
+  },
+  "snapshot_fields": {
+   "Request no": "6001",
+   "Patient": "Leopold Wimmer",
+   "Age": "45",
+   "Medication": "Levothyroxine 50 µg",
+   "Medication class": "Thyroid",
+   "Controlled substance": "No",
+   "Days since last visit": "30",
+   "Other medications": "0",
+   "Dose": "Same dose",
+   "Requested by": "Patient"
+  },
+  "why": "basic case",
+  "expected": {
+   "action": "approved"
+  }
+ },
+ {
+  "id": "C2",
+  "inputs": {
+   "Request no": "6002",
+   "Dose": "Same dose",
+   "Requested by": "Patient"
+  },
+  "snapshot_fields": {
+   "Request no": "6002",
+   "Patient": "Karin Steiner",
+   "Age": "59",
+   "Medication": "Amlodipine 5 mg",
+   "Medication class": "Blood pressure",
+   "Controlled substance": "No",
+   "Days since last visit": "200",
+   "Other medications": "0",
+   "Dose": "Same dose",
+   "Requested by": "Patient"
+  },
+  "why": "more than 180 days",
+  "expected": {
+   "action": "appointment"
+  }
+ },
+ {
+  "id": "C3",
+  "inputs": {
+   "Request no": "6003",
+   "Dose": "Same dose",
+   "Requested by": "Patient"
+  },
+  "snapshot_fields": {
+   "Request no": "6003",
+   "Patient": "Franz Huber",
+   "Age": "62",
+   "Medication": "Simvastatin 20 mg",
+   "Medication class": "Cholesterol",
+   "Controlled substance": "No",
+   "Days since last visit": "180",
+   "Other medications": "0",
+   "Dose": "Same dose",
+   "Requested by": "Patient"
+  },
+  "why": "exactly 180 days",
+  "expected": {
+   "action": "approved"
+  }
+ },
+ {
+  "id": "C4",
+  "inputs": {
+   "Request no": "6004",
+   "Dose": "Same dose",
+   "Requested by": "Patient"
+  },
+  "snapshot_fields": {
+   "Request no": "6004",
+   "Patient": "Eva Moser",
+   "Age": "50",
+   "Medication": "Ramipril 5 mg",
+   "Medication class": "Blood pressure",
+   "Controlled substance": "No",
+   "Days since last visit": "181",
+   "Other medications": "0",
+   "Dose": "Same dose",
+   "Requested by": "Patient"
+  },
+  "why": "181 days",
+  "expected": {
+   "action": "appointment"
+  }
+ },
+ {
+  "id": "C5",
+  "inputs": {
+   "Request no": "6005",
+   "Dose": "Same dose",
+   "Requested by": "Patient"
+  },
+  "snapshot_fields": {
+   "Request no": "6005",
+   "Patient": "Helga Brunner",
+   "Age": "73",
+   "Medication": "Bisoprolol 5 mg",
+   "Medication class": "Blood pressure",
+   "Controlled substance": "No",
+   "Days since last visit": "40",
+   "Other medications": "2",
+   "Dose": "Same dose",
+   "Requested by": "Patient"
+  },
+  "why": "other medications: check first",
+  "expected": {
+   "action": "approved",
+   "interactions_checked": true
+  }
+ },
+ {
+  "id": "C6",
+  "inputs": {
+   "Request no": "6006",
+   "Dose": "Same dose",
+   "Requested by": "Patient"
+  },
+  "snapshot_fields": {
+   "Request no": "6006",
+   "Patient": "Karl Fuchs",
+   "Age": "66",
+   "Medication": "Metformin 1000 mg",
+   "Medication class": "Diabetes",
+   "Controlled substance": "No",
+   "Days since last visit": "300",
+   "Other medications": "4",
+   "Dose": "Same dose",
+   "Requested by": "Patient"
+  },
+  "why": "overdue visit beats other medications",
+  "expected": {
+   "action": "appointment"
+  }
+ },
+ {
+  "id": "C7",
+  "inputs": {
+   "Request no": "6007",
+   "Dose": "Same dose",
+   "Requested by": "Patient"
+  },
+  "snapshot_fields": {
+   "Request no": "6007",
+   "Patient": "Sabine Lang",
+   "Age": "58",
+   "Medication": "Atorvastatin 20 mg",
+   "Medication class": "Cholesterol",
+   "Controlled substance": "No",
+   "Days since last visit": "179",
+   "Other medications": "1",
+   "Dose": "Same dose",
+   "Requested by": "Patient"
+  },
+  "why": "179 days, one other medication",
+  "expected": {
+   "action": "approved",
+   "interactions_checked": true
+  }
+ },
+ {
+  "id": "C8",
+  "inputs": {
+   "Request no": "6008",
+   "Dose": "Same dose",
+   "Requested by": "Patient"
+  },
+  "snapshot_fields": {
+   "Request no": "6008",
+   "Patient": "Thomas Wolf",
+   "Age": "49",
+   "Medication": "Levothyroxine 75 µg",
+   "Medication class": "Thyroid",
+   "Controlled substance": "No",
+   "Days since last visit": "100",
+   "Other medications": "1",
+   "Dose": "Same dose",
+   "Requested by": "Patient"
+  },
+  "why": "other medication",
+  "expected": {
+   "action": "approved",
+   "interactions_checked": true
+  }
+ },
+ {
+  "id": "C9",
+  "inputs": {
+   "Request no": "6009",
+   "Dose": "Same dose",
+   "Requested by": "Third party"
+  },
+  "snapshot_fields": {
+   "Request no": "6009",
+   "Patient": "Gertrude Hofer",
+   "Age": "64",
+   "Medication": "Amlodipine 10 mg",
+   "Medication class": "Blood pressure",
+   "Controlled substance": "No",
+   "Days since last visit": "20",
+   "Other medications": "0",
+   "Dose": "Same dose",
+   "Requested by": "Third party"
+  },
+  "why": "requested by a third party (hole: not in the lesson)",
+  "expected": {
+   "action": "rejected"
+  }
+ },
+ {
+  "id": "C10",
+  "inputs": {
+   "Request no": "6010",
+   "Dose": "Same dose",
+   "Requested by": "Patient"
+  },
+  "snapshot_fields": {
+   "Request no": "6010",
+   "Patient": "Peter Klein",
+   "Age": "70",
+   "Medication": "Ramipril 10 mg",
+   "Medication class": "Blood pressure",
+   "Controlled substance": "No",
+   "Days since last visit": "400",
+   "Other medications": "2",
+   "Dose": "Same dose",
+   "Requested by": "Patient"
+  },
+  "why": "long overdue",
+  "expected": {
+   "action": "appointment"
+  }
+ },
+ {
+  "id": "C11",
+  "inputs": {
+   "Request no": "6011",
+   "Dose": "Same dose",
+   "Requested by": "Patient"
+  },
+  "snapshot_fields": {
+   "Request no": "6011",
+   "Patient": "Lisa Berger",
+   "Age": "34",
+   "Medication": "Levothyroxine 25 µg",
+   "Medication class": "Thyroid",
+   "Controlled substance": "No",
+   "Days since last visit": "10",
+   "Other medications": "0",
+   "Dose": "Same dose",
+   "Requested by": "Patient"
+  },
+  "why": "young patient, recent visit",
+  "expected": {
+   "action": "approved"
+  }
+ },
+ {
+  "id": "C12",
+  "inputs": {
+   "Request no": "6012",
+   "Dose": "Same dose",
+   "Requested by": "Patient"
+  },
+  "snapshot_fields": {
+   "Request no": "6012",
+   "Patient": "Rosa Mayer",
+   "Age": "79",
+   "Medication": "Amlodipine 5 mg",
+   "Medication class": "Blood pressure",
+   "Controlled substance": "No",
+   "Days since last visit": "60",
+   "Other medications": "0",
+   "Dose": "Same dose",
+   "Requested by": "Patient"
+  },
+  "why": "79 years, recent visit",
+  "expected": {
+   "action": "approved"
+  }
+ }
+]
