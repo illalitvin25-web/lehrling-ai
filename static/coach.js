@@ -180,13 +180,24 @@
       return;
     }
     box.hidden = false;
-    var snap = failed.snapshot && failed.snapshot.fields ? JSON.stringify(failed.snapshot.fields) : "";
-    var did = (failed.did || []).map(function (step) { return step.name; }).join(", ");
-    box.innerHTML = "<h3></h3><p class='in'></p><p class='did'></p><p class='exp'></p><p class='why'></p>";
+    var fields = failed.snapshot && failed.snapshot.fields ? failed.snapshot.fields : {};
+    var did = failed.actual_button || (failed.did || []).map(function (step) { return step.name; }).join(", ");
+    var expected = failed.expected_button || "";
+    box.innerHTML = "<h3></h3><table class='fail-fields'></table><p class='did'></p><p class='exp'></p><p class='why'></p>";
     box.querySelector("h3").textContent = failed.id + " failed";
-    box.querySelector(".in").textContent = "Input: " + snap;
+    var table = box.querySelector("table");
+    Object.keys(fields).forEach(function (label) {
+      var row = document.createElement("tr");
+      var name = document.createElement("th");
+      var value = document.createElement("td");
+      name.textContent = label;
+      value.textContent = fields[label] == null ? "" : String(fields[label]);
+      row.appendChild(name);
+      row.appendChild(value);
+      table.appendChild(row);
+    });
     box.querySelector(".did").textContent = "I did: " + did;
-    box.querySelector(".exp").textContent = "Master expected: " + JSON.stringify(failed.expected || {});
+    box.querySelector(".exp").textContent = "Master expected: " + expected;
     box.querySelector(".why").textContent = "Why: " + ((failed.explanation || []).join(" "));
     showExamTeach();
   }
