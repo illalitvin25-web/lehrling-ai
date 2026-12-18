@@ -272,7 +272,7 @@
     var decision = document.getElementById("decision");
     if (pending) {
       decision.hidden = false;
-      var because = (pending.because || []).join(", ");
+      var because = pending.because_text || (pending.because || []).join(", ");
       document.getElementById("decision-text").textContent = "I will: " + pending.action + " · because " + because;
     } else {
       decision.hidden = true;
