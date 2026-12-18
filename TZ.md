@@ -521,6 +521,15 @@ Grok, STT и TTS проверяются коротким настоящим за
   3. **Хостинговый агент, который сам дергает наши вебхуки** → добавить `POST /api/tools/{name}` (тело — аргументы функции, ответ — JSON с `say`), зарегистрировать 14 функций в их агенте, промпт — инструкции из M9. Для этого вебхуки должны быть доступны снаружи: `cloudflared tunnel --url http://localhost:8000` (поставить заранее).
   4. **Аватар / видео-лицо агента (SDK или виджет в браузере)** → это зона **Frontend**: отдельный файл `static/mazed.js`, подключается в коуче одной строкой, берёт текст из SSE `/api/stream` (события `speak:true`) и `/api/state`, ядро и контракты не меняются. Голос в этом случае остаётся Grok.
 - Владелец: варианты 1–3 — Dev B, вариант 4 — Frontend. **Dev A в Mazed не участвует.** Один раздел — M9a, отдельного «M12» не заводим.
+- **ФАКТ (13:20): API Mazed = Percept-1** (https://percept.mazed.ai) — full-duplex модель «видит и говорит», работает **только через комнату LiveKit**. Это вариант 1, но транспорт — LiveKit, а не наш WebSocket:
+  - Python: `pip install "livekit-plugins-mazed @ https://percept.mazed.ai/downloads/livekit_plugins_mazed-0.1.0-py3-none-any.whl"` (+ `livekit-agents>=1.8`, Python 3.10+).
+  - `.env`: `MAZED_API_KEY` (выдан всем, $50), `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET` (бесплатный проект на cloud.livekit.io — Dev B создаёт сразу). `MAZED_BASE_URL` не задавать.
+  - `app/percept_agent.py` (Dev B, новый файл): `mazed.PerceptSession` (агент целиком Percept; голос `derek` или `sophie`) с инструкциями из M9 и **всеми 14 функциями из 6.7, обёрнутыми в `@function_tool`** — они вызывают те же функции `tools.py`. Ответы функций ≤ 14 KB, ≤ 55 с (у нас 1–5 с).
+  - События `speak:true` из `/api/stream` → агент проговаривает их (через `generate_reply` с текстом EVENT).
+  - `GET /api/voice/livekit_token` (Dev B): выдаёт браузеру токен комнаты `lehrling` (секрет остаётся на сервере).
+  - Коуч и FinanzDesk (Frontend): `livekit-client` с CDN, «Start voice» → вход в комнату с микрофоном. **На уроке — ещё и демонстрация экрана**: Percept видит FinanzDesk и слышит объяснения. Это и есть «can see and talk» для приза; в питче показываем прямо.
+  - Push-to-talk не нужен (full-duplex), но кнопка mute обязательна (шумный зал).
+  - Наш `WS /ws/voice` и `GrokVoice` остаются запасным вариантом (`VOICE_PROVIDER=grok`). Мозг агента (обучение, правила) — по-прежнему Grok text API.
 - **Правило 20 минут:** если к 13:00 «hello» через Mazed не работает — `VOICE_PROVIDER=grok`, Mazed пробуем снова после КТ 14:45 только при зелёном e2e. Демо не зависит от Mazed.
 - В коуче, в голосовой панели — метка провайдера («voice · Mazed» / «voice · Grok»), в `/api/health` — `voice_provider` и статус.
 - **Готово:** то же, что в M9, при `VOICE_PROVIDER=mazed`; переключение провайдера — перезапуск сервера, больше ничего.
