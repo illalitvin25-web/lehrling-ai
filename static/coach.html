@@ -31,10 +31,13 @@
 
   <section class="voice panel">
     <h2>Voice</h2>
+    <p data-voice="provider">voice · Grok</p>
     <button type="button" data-voice="start">Start voice</button>
     <button type="button" class="ptt" data-voice="ptt">Hold to talk</button>
-    <p class="hint">hold SPACE</p>
+    <button type="button" data-voice="screen" hidden>Share screen</button>
+    <p class="hint" data-voice="hint">hold SPACE</p>
     <p data-voice="status">ready</p>
+    <video data-voice="preview" autoplay muted playsinline hidden></video>
     <p class="fallback" id="fallback-mark" hidden>fallback</p>
     <pre data-voice="log" class="lines"></pre>
   </section>

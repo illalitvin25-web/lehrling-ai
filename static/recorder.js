@@ -288,7 +288,7 @@
     widget.innerHTML =
       '<table class="block" role="presentation">' +
         "<caption>Lehrling is watching</caption>" +
-        "<tr><td><span data-rec class=\"rec\">REC</span> Hold SPACE and explain why</td></tr>" +
+        "<tr><td><span data-rec class=\"rec\">REC</span> <span data-voice=\"hint\">Hold SPACE and explain why</span></td></tr>" +
         "<tr><td data-chips></td></tr>" +
         "<tr><td class=\"widget-actions\">" +
           '<button type="button" id="lehrling-mic" data-voice="mic" data-mic>Microphone</button> ' +

@@ -108,10 +108,11 @@
   function renderHealth(health) {
     var box = document.getElementById("health");
     box.innerHTML = "";
-    ["grok_text", "grok_voice", "stt", "tts", "executor_window", "db"].forEach(function (key) {
+    ["grok_text", "grok_voice", "stt", "tts", "executor_window", "db", "percept"].forEach(function (key) {
       var dot = document.createElement("span");
       var value = health[key];
-      dot.className = "dot" + (okHealth(value) ? " ok" : value === "untested" ? " untested" : "");
+      var perceptUp = key === "percept" && (value === "ready" || value === "configured");
+      dot.className = "dot" + (okHealth(value) || perceptUp ? " ok" : value === "untested" ? " untested" : "");
       dot.title = key + ": " + health[key];
       box.appendChild(dot);
     });

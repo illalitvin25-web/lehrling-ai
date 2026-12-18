@@ -5,9 +5,10 @@ pip install "livekit-plugins-mazed @ https://percept.mazed.ai/downloads/livekit_
 
 
 PerceptSession is the whole agent. The 14 tools are the same functions as
-app/tools.py. This module does not replace /ws/voice. Grok voice stays the
-path the browser already uses. A Percept room starts only when LiveKit and
-Mazed credentials are present and something asks for a room token.
+app/tools.py. The coach and the lesson page join this room with a microphone
+and a screen share. /ws/voice stays the Grok fallback when the room token
+fails. A Percept room starts only when LiveKit and Mazed credentials are
+present and something asks for a room token.
 """
 
 from __future__ import annotations
@@ -36,6 +37,15 @@ def missing() -> list[str]:
         if not os.getenv(name, "").strip():
             absent.append(name)
     return absent
+
+
+def percept_status() -> str:
+    """ready when Percept is in the room, configured when credentials exist, else missing."""
+    if missing():
+        return "missing"
+    if _session is not None:
+        return "ready"
+    return "configured"
 
 
 def _voice() -> str:
@@ -271,6 +281,14 @@ async def ensure_session() -> None:
                 voice=_voice(),
                 greet=False,
                 participant_identity="coach",
+                keyterms=[
+                    "Lehrling",
+                    "Geselle",
+                    "Meister",
+                    "PraxisDesk",
+                    "refill",
+                    "to the doctor",
+                ],
             )
             await percept.start(room)
         except Exception:

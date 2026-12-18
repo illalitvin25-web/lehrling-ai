@@ -404,7 +404,17 @@ async def health():
         "executor_window": executor_window, "db": db_status, "domain": domain_name,
         "golden_cases": golden_cases, "cache_entries": cache_entries, "log_file": log.rel_path,
         "voice_provider": settings.VOICE_PROVIDER,
+        "percept": _percept_status(),
     }
+
+
+def _percept_status() -> str:
+    try:
+        from app.percept_agent import percept_status
+
+        return percept_status()
+    except Exception as exc:
+        return f"error: {exc}"
 
 
 def _async_wrap(fn):
