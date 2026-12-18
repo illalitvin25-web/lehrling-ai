@@ -5,6 +5,13 @@
   var tiles = {};
   var liveOpen = true;
   var conversation = {};
+  var learnWait = false;
+
+  function setThinking(on) {
+    document.getElementById("thinking").hidden = !on;
+    var stop = document.querySelector("[data-tool='stop_and_learn']");
+    if (stop) stop.disabled = !!on;
+  }
 
   function reportClient(level, event, msg, extra) {
     if (reporting) return Promise.resolve();
@@ -69,7 +76,6 @@
   function renderState(state) {
     var role = state.domain && state.domain.agent_role ? state.domain.agent_role : "";
     document.getElementById("role-card").textContent = role;
-    document.getElementById("domain-name").textContent = state.domain ? state.domain.name : "";
     var trust = state.trust || {};
     var code = levelCode(trust.level);
     document.querySelectorAll("#levels [data-level]").forEach(function (node) {
@@ -87,6 +93,8 @@
     var levels = document.getElementById("levels");
     levels.classList.toggle("clearance", trust.level === "Geselle" || trust.level === "Meister");
     conversation = state.conversation || {};
+    var lesson = state.lesson || {};
+    setThinking(learnWait || (conversation.mode === "lesson" && lesson.active === false));
     var answering = conversation.mode === "answering";
     document.getElementById("answer-form").hidden = !answering;
     if (answering) document.getElementById("questions").hidden = false;
@@ -102,7 +110,8 @@
     box.innerHTML = "";
     ["grok_text", "grok_voice", "stt", "tts", "executor_window", "db"].forEach(function (key) {
       var dot = document.createElement("span");
-      dot.className = "dot" + (okHealth(health[key]) ? " ok" : "");
+      var value = health[key];
+      dot.className = "dot" + (okHealth(value) ? " ok" : value === "untested" ? " untested" : "");
       dot.title = key + ": " + health[key];
       box.appendChild(dot);
     });
@@ -124,6 +133,14 @@
       card.querySelector("span").textContent = rule.source || "";
       box.appendChild(card);
     });
+    var defaults = skill && Array.isArray(skill.default_actions) ? skill.default_actions : [];
+    var otherwise = defaults.map(function (step) { return step && step.name ? step.name : ""; }).filter(Boolean);
+    if (otherwise.length) {
+      var fallback = document.createElement("p");
+      fallback.className = "otherwise";
+      fallback.textContent = "Otherwise: " + otherwise.join(", ");
+      box.appendChild(fallback);
+    }
     var questions = skill && Array.isArray(skill.questions) ? skill.questions : [];
     var asks = document.getElementById("questions");
     var list = document.getElementById("question-list");
@@ -180,13 +197,24 @@
       return;
     }
     box.hidden = false;
-    var snap = failed.snapshot && failed.snapshot.fields ? JSON.stringify(failed.snapshot.fields) : "";
-    var did = (failed.did || []).map(function (step) { return step.name; }).join(", ");
-    box.innerHTML = "<h3></h3><p class='in'></p><p class='did'></p><p class='exp'></p><p class='why'></p>";
+    var fields = failed.snapshot && failed.snapshot.fields ? failed.snapshot.fields : {};
+    var did = failed.actual_button || (failed.did || []).map(function (step) { return step.name; }).join(", ");
+    var expected = failed.expected_button || "";
+    box.innerHTML = "<h3></h3><table class='fail-fields'></table><p class='did'></p><p class='exp'></p><p class='why'></p>";
     box.querySelector("h3").textContent = failed.id + " failed";
-    box.querySelector(".in").textContent = "Input: " + snap;
+    var table = box.querySelector("table");
+    Object.keys(fields).forEach(function (label) {
+      var row = document.createElement("tr");
+      var name = document.createElement("th");
+      var value = document.createElement("td");
+      name.textContent = label;
+      value.textContent = fields[label] == null ? "" : String(fields[label]);
+      row.appendChild(name);
+      row.appendChild(value);
+      table.appendChild(row);
+    });
     box.querySelector(".did").textContent = "I did: " + did;
-    box.querySelector(".exp").textContent = "Master expected: " + JSON.stringify(failed.expected || {});
+    box.querySelector(".exp").textContent = "Master expected: " + expected;
     box.querySelector(".why").textContent = "Why: " + ((failed.explanation || []).join(" "));
     showExamTeach();
   }
@@ -239,11 +267,19 @@
     var box = document.getElementById("proposal");
     var list = document.getElementById("proposal-changes");
     list.innerHTML = "";
-    if (proposal && proposal.changes) {
+    if (proposal && (proposal.changes || proposal.live_changes)) {
       box.hidden = false;
-      proposal.changes.forEach(function (change) {
+      (proposal.changes || []).forEach(function (change) {
         var li = document.createElement("li");
-        li.textContent = change.case + " " + change.from + " → " + change.to;
+        var fromBtn = change.from_button || change.from || "";
+        var toBtn = change.to_button || change.to || "";
+        li.textContent = change.case + " " + fromBtn + " → " + toBtn;
+        list.appendChild(li);
+      });
+      (proposal.live_changes || []).forEach(function (change) {
+        var li = document.createElement("li");
+        var toBtn = change.to_button || change.to || "";
+        li.textContent = "Live: " + change.ticket + " → " + toBtn;
         list.appendChild(li);
       });
     } else {
@@ -253,7 +289,7 @@
     var decision = document.getElementById("decision");
     if (pending) {
       decision.hidden = false;
-      var because = (pending.because || []).join(", ");
+      var because = pending.because_text || (pending.because || []).join(", ");
       document.getElementById("decision-text").textContent = "I will: " + pending.action + " · because " + because;
     } else {
       decision.hidden = true;
@@ -268,21 +304,54 @@
     }
   }
 
-  function renderLiveTickets() {
-    var box = document.getElementById("live-tickets");
-    if (box.childElementCount) return;
-    [
-      ["7001", "Walter Schmid · Tramadol"],
-      ["7002", "Gertrude Hofer · Third party"],
-      ["7003", "Hermann Koch · 82"],
-      ["7004", "Monika Graf · Simvastatin"]
-    ].forEach(function (row) {
-      var btn = document.createElement("button");
-      btn.type = "button";
-      btn.textContent = row[0] + " · " + row[1];
-      btn.addEventListener("click", function () { callTool("run_ticket", { ticket: row[0] }); });
-      box.appendChild(btn);
+  var liveTicketKey = "";
+
+  function liveRows(records, ticketField, customStart) {
+    var open = (records || []).filter(function (row) {
+      var no = Number(row[ticketField]);
+      return no && no < customStart;
     });
+    if (!open.length) return [];
+    var highest = 0;
+    open.forEach(function (row) {
+      var band = Math.floor(Number(row[ticketField]) / 1000);
+      if (band > highest) highest = band;
+    });
+    var group = open.filter(function (row) {
+      return Math.floor(Number(row[ticketField]) / 1000) === highest;
+    });
+    if (group.length > 4) return [];
+    return group;
+  }
+
+  async function renderLiveTickets() {
+    var box = document.getElementById("live-tickets");
+    try {
+      var domainRes = await api("/api/domain");
+      if (!domainRes.ok) return;
+      var domain = await domainRes.json();
+      var listUrl = (domain.records_api || "/api/praxisdesk/requests") + "?mode=live";
+      var listRes = await api(listUrl);
+      if (!listRes.ok) return;
+      var payload = await listRes.json();
+      var rows = liveRows(payload.invoices || [], domain.ticket_field || "Request no", Number(domain.custom_ticket_start) || 9001);
+      var key = rows.map(function (row) { return String(row[domain.ticket_field || "Request no"]); }).join(",");
+      if (key === liveTicketKey && box.childElementCount) return;
+      liveTicketKey = key;
+      box.innerHTML = "";
+      rows.forEach(function (row) {
+        var no = String(row[domain.ticket_field || "Request no"]);
+        var who = row.Patient || row.Vendor || "";
+        var what = row.Medication || "";
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.textContent = [no, who, what].filter(Boolean).join(" · ");
+        btn.addEventListener("click", function () { callTool("run_ticket", { ticket: no }); });
+        box.appendChild(btn);
+      });
+    } catch (err) {
+      await reportClient("ERROR", "coach.live", String(err), { data: {} });
+    }
   }
 
   async function renderJournal() {
@@ -352,10 +421,16 @@
     }
     var fallback = document.documentElement.dataset.voiceFallback === "1";
     document.getElementById("fallback-mark").hidden = !fallback;
+    await renderLiveTickets();
     await renderJournal();
   }
 
   async function callTool(name, body) {
+    var learning = name === "stop_and_learn";
+    if (learning) {
+      learnWait = true;
+      setThinking(true);
+    }
     try {
       var res = await api("/api/tools/" + encodeURIComponent(name), {
         method: "POST",
@@ -365,6 +440,11 @@
       if (res.ok) await refresh();
     } catch (err) {
       await reportClient("ERROR", "coach.tool", String(err), { data: { name: name } });
+    } finally {
+      if (learning) {
+        learnWait = false;
+        setThinking(false);
+      }
     }
   }
 
@@ -498,7 +578,6 @@
     liveOpen = false;
     document.getElementById("live-panel").classList.add("collapsed");
   }
-  renderLiveTickets();
   ensureTiles();
   refresh();
   window.setInterval(refresh, 2000);

@@ -72,5 +72,53 @@
 - Проблемы и решения: после экзамена поле объяснения было только внизу шага 5.
 - Ключевые запросы: Dev A — показать поле объяснения под провалом до 15:15.
 
+## 15:00 — Коуч: таблица провала экзамена
+- Сделано: раскрытый провал показывает таблицу `snapshot.fields`. Строки «I did» и «Master expected» берут `actual_button` и `expected_button`, например Reject.
+- Проверка: мок C9 на 720 и 1440. Таблица читается, «Master expected: Reject», горизонтального скролла нет.
+- Скриншоты: `/opt/cursor/artifacts/coach_fail_table_720.png`, `/opt/cursor/artifacts/coach_fail_table_1440.png`
+- Коммит: ветка cursor/coach-fail-table-8a94
+- Проблемы и решения: карточка провала показывала сырой JSON.
+- Ключевые запросы: Dev A — таблица полей и ожидаемая кнопка мастера до 16:00.
+
+## 15:02 — Коуч: карточка правила судьи
+- Сделано: карточка пишет кнопки, например «C12 Approve refill → Send to doctor», и строку «Live: 7003 → Send to doctor» из `proposal.live_changes`.
+- Проверка: мок предложения на 720 и 1440. Обе строки видны, горизонтального скролла нет.
+- Скриншоты: `/opt/cursor/artifacts/coach_rule_card_720.png`, `/opt/cursor/artifacts/coach_rule_card_1440.png`
+- Коммит: ветка cursor/coach-rule-card-8a94
+- Проблемы и решения: карточка показывала коды исходов вместо названий кнопок и не показывала живой запрос.
+- Ключевые запросы: Dev A — карточка правила судьи до 16:00.
+
+## 15:04 — Коуч: причина решения
+- Сделано: карточка решения берёт «because» из `pending.because_text`.
+- Проверка: мок на 720 и 1440 показывает «because Patients over 75 always go to the doctor», без id правила. Горизонтального скролла нет.
+- Скриншоты: `/opt/cursor/artifacts/coach_because_720.png`, `/opt/cursor/artifacts/coach_because_1440.png`
+- Коммит: ветка cursor/coach-because-8a94
+- Проблемы и решения: карточка показывала id правил вместо текста.
+- Ключевые запросы: Dev A — because из because_text до 16:00.
+
+## 15:06 — Коуч: серый индикатор untested
+- Сделано: точка здоровья со значением `untested` серая. `ok` и `open` остаются зелёными, ошибка красная.
+- Проверка: мок `grok_voice: untested` на 720 и 1440. Увеличенный ряд точек: зелёная, серая, красная. Горизонтального скролла нет.
+- Скриншоты: `/opt/cursor/artifacts/coach_health_720.png`, `/opt/cursor/artifacts/coach_health_1440.png`, `/opt/cursor/artifacts/coach_health_dots.png`
+- Коммит: ветка cursor/coach-health-gray-8a94
+- Проблемы и решения: `untested` красился красным, как ошибка.
+- Ключевые запросы: Dev A — серый индикатор grok_voice untested до 16:00.
+
+## 15:10 — Коуч: Thinking with Grok
+- Сделано: на время Stop & Learn видна плашка «Thinking with Grok…» с точками. Кнопка Stop & Learn на это время выключена. Если урок уже остановлен, а режим ещё lesson, плашка тоже видна.
+- Проверка: запрос обучения задержан на 6 с. Плашка видна на 720 и 1440 и скрывается, когда запрос кончается. Горизонтального скролла нет.
+- Скриншоты: `/opt/cursor/artifacts/coach_thinking_720.png`, `/opt/cursor/artifacts/coach_thinking_1440.png`
+- Коммит: ветка cursor/coach-thinking-8a94
+- Проблемы и решения: холодный кеш может думать до 40 с, а на экране ничего не менялось.
+- Ключевые запросы: Dev A — заметный индикатор на время Stop & Learn до 16:00.
+
+## 15:12 — Коуч: меню, живые запросы, действие «иначе»
+- Сделано: в меню больше нет слова домена. Кнопки 7001–7004 собираются из `/api/praxisdesk/requests?mode=live`: номер, пациент, лекарство. В шаге 2 под правилами строка «Otherwise» из `skill.default_actions`.
+- Проверка: живой список на этой машине дал четыре открытых запроса 7001–7004. Мок навыка показал «Otherwise: Approve refill». Открытое меню: Reset demo, Reset cache, Logs. 720 и 1440, горизонтального скролла нет.
+- Скриншоты: `/opt/cursor/artifacts/coach_bits_live_720.png`, `/opt/cursor/artifacts/coach_bits_rules_720.png`, `/opt/cursor/artifacts/coach_bits_menu_720.png` и те же кадры на 1440.
+- Коммит: ветка cursor/coach-demo-bits-8a94
+- Проблемы и решения: подписи живых кнопок были захардкожены, меню показывало «med», действие по умолчанию не было видно.
+- Ключевые запросы: Dev A — мелочи шага 2, меню и живых кнопок до 16:00.
+
 
 

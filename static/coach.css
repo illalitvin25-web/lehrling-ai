@@ -48,6 +48,7 @@ body { padding: 12px; }
 .health { display: flex; gap: 6px; margin-top: 8px; }
 .dot { width: 12px; height: 12px; border-radius: 50%; background: var(--bad); }
 .dot.ok { background: var(--ok); }
+.dot.untested { background: #6b7280; }
 
 .menu { margin-top: 8px; }
 .menu button, button {
@@ -67,7 +68,34 @@ h2 { margin: 0 0 8px; font-size: 18px; }
 .say { color: var(--accent); }
 .rule { border: 1px solid var(--line); border-radius: 8px; padding: 8px; margin: 0 0 8px; }
 .rule small { display: block; color: var(--muted); }
+.otherwise { margin: 8px 0 0; color: var(--accent); font-weight: 700; }
 .asks { color: var(--accent); }
+.thinking {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 10px 0 0;
+  padding: 10px 12px;
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  color: var(--accent);
+  font-size: 22px;
+  font-weight: 700;
+}
+.thinking[hidden] { display: none; }
+.thinking span {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--accent);
+  animation: thinking-pulse 1s infinite ease-in-out;
+}
+.thinking span:nth-child(2) { animation-delay: 0.15s; }
+.thinking span:nth-child(3) { animation-delay: 0.3s; }
+@keyframes thinking-pulse {
+  0%, 80%, 100% { opacity: 0.25; transform: translateY(0); }
+  40% { opacity: 1; transform: translateY(-3px); }
+}
 
 .score { font-size: 32px; margin: 8px 0; }
 .tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
@@ -75,6 +103,9 @@ h2 { margin: 0 0 8px; font-size: 18px; }
 .tile.pass { background: #123226; color: var(--ok); }
 .tile.fail { background: #3a1719; color: var(--bad); }
 .fail { margin-top: 8px; border-left: 3px solid var(--bad); padding-left: 8px; }
+.fail-fields { width: 100%; border-collapse: collapse; margin: 6px 0; }
+.fail-fields th, .fail-fields td { text-align: left; padding: 3px 8px 3px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+.fail-fields th { color: var(--muted); font-weight: 500; width: 46%; }
 
 .live { position: static; max-height: none; overflow: auto; }
 .live-toggle { width: 100%; text-align: left; }
